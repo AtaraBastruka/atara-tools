@@ -32,6 +32,25 @@ function waitForImages(doc: Document): Promise<void> {
   ).then(() => undefined);
 }
 
+/** Longest to wait on fonts before printing with whatever has loaded. */
+const FONT_TIMEOUT = 3000;
+
+/**
+ * Waits for web fonts (KaTeX's) to finish loading. Like images, print() does
+ * not wait for them, and equations printed with a fallback face come out
+ * with the wrong glyphs and spacing. Capped so a font that never resolves
+ * cannot hang the button.
+ */
+function waitForFonts(doc: Document): Promise<void> {
+  if (!doc.fonts) return Promise.resolve();
+  // Fonts are requested lazily at layout, so force one before asking.
+  void doc.body?.offsetHeight;
+  return Promise.race([
+    doc.fonts.ready.then(() => undefined),
+    new Promise<void>((resolve) => window.setTimeout(resolve, FONT_TIMEOUT)),
+  ]);
+}
+
 export async function printDocument(html: string): Promise<void> {
   const frame = document.createElement("iframe");
   frame.setAttribute("aria-hidden", "true");
@@ -60,6 +79,7 @@ export async function printDocument(html: string): Promise<void> {
     doc.close();
 
     await waitForImages(doc);
+    await waitForFonts(doc);
 
     // Removing the frame the instant print() returns cancels the job in
     // some browsers, so cleanup is deferred either way.

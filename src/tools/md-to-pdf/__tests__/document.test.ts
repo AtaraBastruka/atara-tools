@@ -111,3 +111,19 @@ describe("buildPdfFileName", () => {
     expect(buildPdfFileName("")).toBe("document");
   });
 });
+
+describe("math styles", () => {
+  it("embeds the math stylesheet ahead of the print styles", () => {
+    const doc = buildPrintDocument({ ...baseOptions, mathStyles: ".katex{x:y}" });
+    expect(doc.indexOf(".katex{x:y}")).toBeGreaterThan(-1);
+    expect(doc.indexOf(".katex{x:y}")).toBeLessThan(doc.indexOf("@page"));
+  });
+
+  it("adds nothing for documents without math", () => {
+    expect(buildPrintDocument(baseOptions)).not.toContain(".katex{");
+  });
+
+  it("keeps display equations from splitting across pages", () => {
+    expect(buildPrintStyles("a4", "normal", "sans")).toMatch(/\.katex-display\s*{[^}]*break-inside: avoid/);
+  });
+});

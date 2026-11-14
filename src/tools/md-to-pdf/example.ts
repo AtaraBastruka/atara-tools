@@ -41,6 +41,15 @@ _94%_, and the two outstanding gaps are now scheduled for the next window.
 | Central  |      88% |    +2% |   OK   |
 | East     |      61% |    -1% | Review |
 
+## Model
+
+Coverage follows $c = 1 - e^{-\\lambda t}$ for a survey rate $\\lambda$, and
+the expected gap across $n$ corridors is
+
+$$
+\\bar{g} = \\frac{1}{n}\\sum_{i=1}^{n} (1 - c_i)
+$$
+
 ## Sample configuration
 
 The survey units read a small config file at boot:

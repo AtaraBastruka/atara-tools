@@ -56,6 +56,11 @@ export interface PrintOptions {
    * without this the preview would show the right type at the wrong measure.
    */
   preview?: boolean;
+  /**
+   * KaTeX stylesheet (fonts inlined) from ./math-assets. Only passed for
+   * documents that contain math.
+   */
+  mathStyles?: string;
 }
 
 function cssFor(option: PageSize | MarginSize, table: ReadonlyArray<{ id: string; css: string }>): string {
@@ -178,6 +183,9 @@ thead { display: table-header-group; }
 hr { border: 0; border-top: 1px solid #d3d7de; margin: 1.6em 0; }
 
 img { max-width: 100%; height: auto; break-inside: avoid; }
+
+/* Keep a display equation whole rather than split across two pages. */
+.katex-display { break-inside: avoid; page-break-inside: avoid; margin: 0.9em 0; }
 `.trim();
 }
 
@@ -205,6 +213,7 @@ export function buildPrintDocument({
   margin,
   typeface,
   preview = false,
+  mathStyles = "",
 }: PrintOptions): string {
   // The <title> becomes the browser's suggested PDF filename.
   const safeTitle = title.replace(/[<>&]/g, "");
@@ -217,7 +226,7 @@ export function buildPrintDocument({
 <head>
 <meta charset="utf-8" />
 <title>${safeTitle}</title>
-<style>${styles}</style>
+<style>${mathStyles}${styles}</style>
 </head>
 <body>${html}</body>
 </html>`;

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import MdToPdfTool from "../Tool";
 
@@ -9,6 +9,11 @@ const printDocument = vi.hoisted(() =>
   vi.fn((_html: string) => Promise.resolve()),
 );
 vi.mock("../print", () => ({ printDocument }));
+
+// The real loader fetches /katex/* over the network, which jsdom cannot.
+vi.mock("../math-assets", () => ({
+  loadMathStyles: vi.fn(() => Promise.resolve("/*katex-styles*/")),
+}));
 
 const previewSrcDoc = () =>
   (screen.getByTitle("PDF preview") as HTMLIFrameElement).getAttribute("srcdoc") ?? "";
@@ -150,5 +155,26 @@ describe("saving", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save as PDF" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(/print dialog failed/i);
+  });
+});
+
+describe("math", () => {
+  it("embeds the math stylesheet in the preview and the printed document", async () => {
+    render(<MdToPdfTool />);
+    typeMarkdown("Euler: $e^{i\\pi} + 1 = 0$");
+
+    await waitFor(() => expect(previewSrcDoc()).toContain("/*katex-styles*/"));
+    expect(previewSrcDoc()).toContain('class="katex"');
+
+    fireEvent.click(screen.getByRole("button", { name: "Save as PDF" }));
+    await waitFor(() => expect(printDocument).toHaveBeenCalledTimes(1));
+    expect(printDocument.mock.calls[0][0]).toContain("/*katex-styles*/");
+  });
+
+  it("does not load the math stylesheet for a document without math", async () => {
+    render(<MdToPdfTool />);
+    typeMarkdown("# Plain\n\nCosts $5 and $10.");
+
+    expect(previewSrcDoc()).not.toContain("/*katex-styles*/");
   });
 });

@@ -13,7 +13,14 @@
  * every source byte is escaped before any markup is produced: HTML in the
  * input is shown as text, never executed. See sanitizeUrl for the matching
  * restriction on link targets.
+ *
+ * Math ($…$ and $$…$$) is the one construct whose source is NOT escaped
+ * first — LaTeX is full of `<`, `>` and `&`. It goes to KaTeX instead, and
+ * only KaTeX's own output (with `trust` off, so \href, \url and
+ * \includegraphics are refused) is ever spliced into the page.
  */
+
+import katex from "katex";
 
 const ESCAPE_MAP: Record<string, string> = {
   "&": "&amp;",
@@ -118,9 +125,69 @@ export function renderInline(escaped: string): string {
   );
 }
 
+function renderMath(tex: string, display: boolean): string {
+  try {
+    return katex.renderToString(tex, {
+      displayMode: display,
+      // A typo in one equation should show up as red source in the page,
+      // not blank the whole preview.
+      throwOnError: false,
+      // "html" only: the default also emits a hidden MathML copy, which a
+      // PDF text layer picks up as a second, garbled copy of every equation.
+      output: "html",
+      trust: false,
+      strict: "ignore",
+    });
+  } catch {
+    return `<code>${escapeHtml(tex)}</code>`;
+  }
+}
+
+// Private-use characters bracket the math placeholders. They are stripped
+// from the source first, so a document cannot forge one.
+const MATH_OPEN = "\uE000";
+const MATH_CLOSE = "\uE001";
+const MATH_SLOT = /\uE000(\d+)\uE001/g;
+
+// `$$…$$` first, then single-dollar. The single-dollar rule follows
+// markdown-it-katex (what VS Code's preview uses) so prices survive: the
+// opening `$` must not be followed by whitespace, the closing one must not
+// be preceded by whitespace or followed by a digit — "costs $5 and $10"
+// stays text. `\$` is an escaped dollar, never a delimiter.
+const MATH_SPAN =
+  /\$\$([\s\S]+?)\$\$|(?<![\\$])\$(?![\s$])((?:\\[\s\S]|[^\\$])+?)(?<!\s)\$(?!\d)/g;
+
+function maskMath(text: string, slots: string[]): string {
+  let out = "";
+  let last = 0;
+  for (const match of text.matchAll(MATH_SPAN)) {
+    const display = match[1] !== undefined;
+    slots.push(renderMath((display ? match[1] : match[2]).trim(), display));
+    out += `${text.slice(last, match.index).replace(/\\\$/g, "$")}${MATH_OPEN}${slots.length - 1}${MATH_CLOSE}`;
+    last = match.index + match[0].length;
+  }
+  return out + text.slice(last).replace(/\\\$/g, "$");
+}
+
+/** Finds math outside code spans, so `$x$` inside backticks stays literal. */
+function extractMath(raw: string, slots: string[]): string {
+  let out = "";
+  let last = 0;
+  for (const code of raw.matchAll(CODE_SPAN)) {
+    out += maskMath(raw.slice(last, code.index), slots) + code[0];
+    last = code.index + code[0].length;
+  }
+  return out + maskMath(raw.slice(last), slots);
+}
+
 /** Escapes then applies inline markup. Every leaf goes through here. */
 function inline(raw: string): string {
-  return renderInline(escapeHtml(raw));
+  const slots: string[] = [];
+  const masked = extractMath(raw.replace(/[\uE000\uE001]/g, ""), slots);
+  const html = renderInline(escapeHtml(masked));
+  return slots.length
+    ? html.replace(MATH_SLOT, (_match, index: string) => slots[Number(index)] ?? "")
+    : html;
 }
 
 const FENCE = /^(\s*)(`{3,}|~{3,})\s*([\w+#-]*)\s*$/;
@@ -128,6 +195,27 @@ const HEADING = /^(#{1,6})\s+(.*?)\s*#*\s*$/;
 const RULE = /^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/;
 const QUOTE = /^\s*>\s?(.*)$/;
 const LIST_ITEM = /^(\s*)([-*+]|\d{1,9}[.)])\s+(.*)$/;
+const DISPLAY_OPEN = /^\s*\$\$(?!\$)/;
+const DISPLAY_CLOSE = /\$\$\s*$/;
+
+/**
+ * If a `$$` display-math block starts at `start`, returns the index of the
+ * line that closes it, otherwise -1. An unclosed `$$` is not math, so it
+ * falls through to ordinary paragraph text instead of swallowing the rest
+ * of the document.
+ */
+function findDisplayEnd(lines: string[], start: number): number {
+  if (!DISPLAY_OPEN.test(lines[start])) return -1;
+  const afterOpen = lines[start].replace(/^\s*\$\$/, "");
+  if (DISPLAY_CLOSE.test(afterOpen)) {
+    // `$$a$$ and later $$b$$` on one line is two inline equations, not one.
+    return afterOpen.replace(DISPLAY_CLOSE, "").includes("$$") ? -1 : start;
+  }
+  for (let j = start + 1; j < lines.length; j += 1) {
+    if (DISPLAY_CLOSE.test(lines[j])) return j;
+  }
+  return -1;
+}
 
 interface ListItem {
   indent: number;
@@ -232,6 +320,16 @@ function renderBlocks(lines: string[]): string {
       continue;
     }
 
+    const displayEnd = findDisplayEnd(lines, i);
+    if (displayEnd !== -1) {
+      const body = lines.slice(i, displayEnd + 1);
+      body[0] = body[0].replace(/^\s*\$\$/, "");
+      body[body.length - 1] = body[body.length - 1].replace(DISPLAY_CLOSE, "");
+      out.push(`<p>${renderMath(body.join("\n").replace(/[\uE000\uE001]/g, "").trim(), true)}</p>`);
+      i = displayEnd + 1;
+      continue;
+    }
+
     const heading = HEADING.exec(line);
     if (heading) {
       const level = heading[1].length;
@@ -327,7 +425,11 @@ function renderBlocks(lines: string[]): string {
       !RULE.test(lines[i]) &&
       !QUOTE.test(lines[i]) &&
       !FENCE.test(lines[i]) &&
-      !LIST_ITEM.test(lines[i])
+      !LIST_ITEM.test(lines[i]) &&
+      // A `$$` block may interrupt a paragraph, but never the first line:
+      // that line already failed to open one, and stopping here would
+      // consume nothing and loop forever.
+      !(paragraph.length > 0 && findDisplayEnd(lines, i) !== -1)
     ) {
       paragraph.push(lines[i]);
       i += 1;
@@ -355,6 +457,8 @@ function renderBlocks(lines: string[]): string {
 
 export interface MarkdownDocument {
   html: string;
+  /** True when the document contains math, so it needs the KaTeX styles. */
+  hasMath: boolean;
   /** First level-1 heading, used to title the PDF and name the file. */
   title: string | null;
 }
@@ -363,8 +467,12 @@ export function renderMarkdown(source: string): MarkdownDocument {
   const lines = source.replace(/\r\n?/g, "\n").split("\n");
   const heading = lines.find((line) => /^#\s+\S/.test(line));
 
+  const html = renderBlocks(lines);
+
   return {
-    html: renderBlocks(lines),
+    html,
+    // Source text cannot forge this: its quotes are escaped to &quot;.
+    hasMath: html.includes('class="katex'),
     title: heading ? heading.replace(/^#\s+/, "").trim() : null,
   };
 }

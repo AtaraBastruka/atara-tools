@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 import {
   buildPdfFileName,
@@ -12,6 +12,7 @@ import {
   type Typeface,
 } from "./document";
 import { EXAMPLE_MARKDOWN } from "./example";
+import { loadMathStyles } from "./math-assets";
 import { renderMarkdown } from "./markdown";
 import { printDocument } from "./print";
 
@@ -36,6 +37,7 @@ export default function MdToPdfTool() {
   const [margin, setMargin] = useState<MarginSize>("normal");
   const [typeface, setTypeface] = useState<Typeface>("sans");
   const [error, setError] = useState<string | null>(null);
+  const [mathStyles, setMathStyles] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const sourceId = useId();
 
@@ -46,6 +48,23 @@ export default function MdToPdfTool() {
   // the first `# heading`, then the uploaded file's name, then a fallback.
   const title =
     document_.title ?? (fileName ? fileName.replace(/\.(md|markdown|txt)$/i, "") : "Document");
+
+  // KaTeX's stylesheet is only fetched once a document actually has math.
+  const needsMath = document_.hasMath;
+  useEffect(() => {
+    if (!needsMath || mathStyles !== null) return;
+    let current = true;
+    loadMathStyles()
+      .then((css) => {
+        if (current) setMathStyles(css);
+      })
+      .catch(() => {
+        if (current) setError("The math fonts couldn't be loaded, so equations may look wrong.");
+      });
+    return () => {
+      current = false;
+    };
+  }, [needsMath, mathStyles]);
 
   // The preview is the print document itself, rendered in an iframe with
   // the sheet geometry switched on. Nothing is approximated and nothing is
@@ -60,8 +79,9 @@ export default function MdToPdfTool() {
         margin,
         typeface,
         preview: true,
+        mathStyles: needsMath ? (mathStyles ?? "") : "",
       }),
-    [document_.html, title, pageSize, margin, typeface],
+    [document_.html, title, pageSize, margin, typeface, needsMath, mathStyles],
   );
 
   async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
@@ -90,6 +110,7 @@ export default function MdToPdfTool() {
           pageSize,
           margin,
           typeface,
+          mathStyles: needsMath ? (mathStyles ?? (await loadMathStyles())) : "",
         }),
       );
     } catch {

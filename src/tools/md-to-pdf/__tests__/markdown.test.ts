@@ -175,3 +175,70 @@ describe("title extraction", () => {
     expect(renderMarkdown("just text").title).toBeNull();
   });
 });
+
+describe("math", () => {
+  const html = (source: string) => renderMarkdown(source).html;
+
+  it("renders inline math with KaTeX and flags the document as having math", () => {
+    const result = renderMarkdown("Area is $\\pi r^2$ here.");
+    expect(result.html).toContain('class="katex"');
+    expect(result.hasMath).toBe(true);
+    expect(renderMarkdown("No equations.").hasMath).toBe(false);
+  });
+
+  it("renders $$ blocks in display mode, on one line or across several", () => {
+    expect(html("$$x^2$$")).toContain("katex-display");
+    expect(html("$$\n\\frac{a}{b}\n$$")).toContain("katex-display");
+    expect(html("before\n$$\nx\n$$\nafter")).toContain("katex-display");
+  });
+
+  it("does not treat prices as math", () => {
+    const result = renderMarkdown("It costs $5 and then $10 more.");
+    expect(result.hasMath).toBe(false);
+    expect(result.html).toContain("$5 and then $10");
+  });
+
+  it("keeps an escaped dollar sign literal", () => {
+    const result = renderMarkdown("Pay \\$3 or \\$4.");
+    expect(result.hasMath).toBe(false);
+    expect(result.html).toContain("Pay $3 or $4.");
+  });
+
+  it("leaves math inside code spans and fences alone", () => {
+    expect(renderMarkdown("Use `$x$` for math").hasMath).toBe(false);
+    expect(renderMarkdown("```\n$$x$$\n```").hasMath).toBe(false);
+  });
+
+  it("does not let Markdown emphasis touch the inside of an equation", () => {
+    const result = html("$a_1 * b_2 * c_3$");
+    expect(result).not.toContain("<em>");
+  });
+
+  it("does not run an unclosed $$ to the end of the document", () => {
+    const result = renderMarkdown("$$ never closed\n\nStill a paragraph.");
+    expect(result.hasMath).toBe(false);
+    expect(result.html).toContain("Still a paragraph.");
+  });
+
+  it("works in headings, list items and table cells", () => {
+    expect(html("## Energy $E=mc^2$")).toMatch(/<h2>.*katex/);
+    expect(html("- item $x$")).toMatch(/<li>.*katex/);
+    expect(html("| a | b |\n| - | - |\n| $x$ | y |")).toMatch(/<td>.*katex/);
+  });
+
+  it("shows a broken equation as marked-up source instead of throwing", () => {
+    const result = html("$\\notacommand{$");
+    expect(result).toContain("katex-error");
+  });
+
+  it("refuses KaTeX features that reach outside the page", () => {
+    const result = html("$\\href{javascript:alert(1)}{click}$ $\\includegraphics{x.png}$");
+    expect(result).not.toContain("<a ");
+    expect(result).not.toContain("<img");
+  });
+
+  it("cannot be tricked by a forged placeholder", () => {
+    expect(() => html("\uE0000\uE001 and $x$")).not.toThrow();
+    expect(html("\uE0000\uE001")).not.toContain("katex");
+  });
+});
