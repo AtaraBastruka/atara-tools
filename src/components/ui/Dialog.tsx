@@ -12,15 +12,23 @@ import { useEffect, useId, useRef } from "react";
  * Generic on purpose: recents-specific content and copy live in
  * `RecentsDialog`, not here.
  */
+// Literal class strings (not interpolated) so Tailwind sees them at build.
+const SIZE_CLASS = {
+  md: "max-w-md",
+  lg: "max-w-xl",
+} as const;
+
 export function Dialog({
   open,
   onClose,
   title,
+  size = "md",
   children,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
+  size?: keyof typeof SIZE_CLASS;
   children: React.ReactNode;
 }) {
   const titleId = useId();
@@ -63,7 +71,9 @@ export function Dialog({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="flex w-full max-w-md flex-col gap-4 rounded-default border border-border bg-background p-6 text-foreground outline-none"
+        // Capped to the viewport and scrollable, so a tall dialog on a small
+        // phone never pushes its own Close button off-screen.
+        className={`flex max-h-[calc(100dvh-2rem)] w-full ${SIZE_CLASS[size]} flex-col gap-4 overflow-y-auto overscroll-contain rounded-default border border-border bg-background p-6 text-foreground outline-none`}
       >
         <div className="flex items-center justify-between gap-4">
           <h2 id={titleId} className="text-lg font-semibold">

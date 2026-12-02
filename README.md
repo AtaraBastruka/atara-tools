@@ -1,8 +1,8 @@
 # Atara Tools
 
 A small, growing catalog of browser-based utilities — image cropping, SVG
-to PNG/WebP conversion, email signature building, Markdown to PDF, secret
-generation, and more to come. Built with Next.js (App Router), TypeScript,
+to PNG/WebP conversion, email signature building, Markdown to PDF, an
+ATS-friendly CV builder, secret generation, and more to come. Built with Next.js (App Router), TypeScript,
 and Tailwind CSS, and deployed as a static site.
 
 ## Privacy
@@ -38,7 +38,8 @@ Tools follow one explicit convention — no auto-discovery magic:
 
 1. Create a folder under `src/tools/<slug>/` with:
    - `manifest.ts` — exports a `ToolManifest` (`slug`, `title`,
-     `description`, `category`).
+     `description`, `category`, and optionally `layout: "wide"` for tools
+     that need side-by-side panes, like an editor next to a live preview).
    - `Tool.tsx` — a default-exported React component. It renders inside a
      shared `ToolShell` (title/description/action bar) and owns its own
      content area fully — no imposed API beyond that.

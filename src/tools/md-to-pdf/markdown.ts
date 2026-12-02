@@ -21,55 +21,12 @@
  */
 
 import katex from "katex";
+import { escapeHtml, sanitizeUrl } from "@/lib/html";
 
-const ESCAPE_MAP: Record<string, string> = {
-  "&": "&amp;",
-  "<": "&lt;",
-  ">": "&gt;",
-  '"': "&quot;",
-  "'": "&#39;",
-};
-
-export function escapeHtml(value: string): string {
-  return value.replace(/[&<>"']/g, (character) => ESCAPE_MAP[character]);
-}
-
-/**
- * Returns the URL if it is safe to put in an href/src, or null to drop the
- * link. Escaping alone does not cover this: `[x](javascript:...)` contains
- * no HTML metacharacters, so it survives escapeHtml untouched and would
- * still execute on click.
- *
- * Tested against a copy with whitespace and control characters removed,
- * because browsers read `java\tscript:` and `java\nscript:` as the
- * javascript: scheme. Entity obfuscation (`&#106;avascript:`) cannot reach
- * here — escapeHtml has already turned the leading `&` into `&amp;`.
- */
-export function sanitizeUrl(raw: string, allowInlineImage = false): string | null {
-  const url = raw.trim();
-  if (!url) return null;
-
-  const collapsed = url.replace(/[\s\u0000-\u001F\u007F]/g, "");
-  const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(collapsed);
-
-  if (scheme) {
-    const protocol = scheme[1].toLowerCase();
-
-    if (protocol === "data") {
-      // Only image payloads, and only where an image is expected. A
-      // data:text/html URL is a same-origin script vector.
-      return allowInlineImage &&
-        /^data:image\/(png|jpe?g|gif|webp|avif|svg\+xml);/i.test(collapsed)
-        ? url
-        : null;
-    }
-
-    const ALLOWED = ["http", "https", "mailto", "tel"];
-    if (!ALLOWED.includes(protocol)) return null;
-  }
-
-  return url;
-}
+// Escaping and URL sanitising live in src/lib/html.ts, shared with the other
+// tools that build markup from user input. Re-exported so this module's
+// public surface (and its tests) stay unchanged.
+export { escapeHtml, sanitizeUrl };
 
 // Inline code wins over every other inline rule: `**not bold**` inside a
 // code span must stay literal. Code spans are swapped for placeholders

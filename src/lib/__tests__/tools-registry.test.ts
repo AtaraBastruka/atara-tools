@@ -6,11 +6,13 @@ const imageCropModuleFactory = vi.hoisted(() => vi.fn(() => ({ default: () => nu
 const svgConvertModuleFactory = vi.hoisted(() => vi.fn(() => ({ default: () => null })));
 const emailSignatureModuleFactory = vi.hoisted(() => vi.fn(() => ({ default: () => null })));
 const mdToPdfModuleFactory = vi.hoisted(() => vi.fn(() => ({ default: () => null })));
+const cvBuilderModuleFactory = vi.hoisted(() => vi.fn(() => ({ default: () => null })));
 vi.mock("@/tools/password-generator/Tool", passwordGeneratorModuleFactory);
 vi.mock("@/tools/image-crop/Tool", imageCropModuleFactory);
 vi.mock("@/tools/svg-convert/Tool", svgConvertModuleFactory);
 vi.mock("@/tools/email-signature/Tool", emailSignatureModuleFactory);
 vi.mock("@/tools/md-to-pdf/Tool", mdToPdfModuleFactory);
+vi.mock("@/tools/cv-builder/Tool", cvBuilderModuleFactory);
 
 const {
   deriveCategoryGroups,
@@ -64,15 +66,17 @@ describe("deriveCategoryGroups", () => {
 });
 
 describe("registry lookups", () => {
-  it("has image-crop, svg-convert, email-signature, md-to-pdf, and password-generator entries", () => {
-    expect(TOOLS).toHaveLength(5);
+  it("has image-crop, svg-convert, email-signature, md-to-pdf, cv-builder, and password-generator entries", () => {
+    expect(TOOLS).toHaveLength(6);
     expect(TOOLS.map((entry) => entry.manifest.slug)).toEqual([
       "image-crop",
       "svg-convert",
       "email-signature",
       "md-to-pdf",
+      "cv-builder",
       "password-generator",
     ]);
+    expect(TOOLS.find((entry) => entry.manifest.slug === "cv-builder")?.manifest.category).toBe("content");
     expect(TOOLS.find((entry) => entry.manifest.slug === "md-to-pdf")?.manifest.category).toBe(
       "content",
     );
@@ -96,8 +100,10 @@ describe("registry lookups", () => {
       "svg-convert",
       "email-signature",
       "md-to-pdf",
+      "cv-builder",
       "password-generator",
     ]);
+    expect(getToolBySlug("cv-builder")?.manifest.slug).toBe("cv-builder");
     expect(getToolBySlug("email-signature")?.manifest.slug).toBe("email-signature");
     expect(getToolBySlug("image-crop")?.manifest.slug).toBe("image-crop");
     expect(getToolBySlug("svg-convert")?.manifest.slug).toBe("svg-convert");
@@ -106,14 +112,14 @@ describe("registry lookups", () => {
     expect(getToolBySlug("anything-else")).toBeUndefined();
   });
 
-  it("groups both image tools under Image, both document tools under Content, password-generator under Security", () => {
+  it("groups both image tools under Image, the document tools under Content, password-generator under Security", () => {
     const groups = getCategoryGroups();
 
     expect(groups).toHaveLength(3);
     expect(groups.map((group) => group.category)).toEqual(["image", "content", "security"]);
     expect(
       groups.find((group) => group.category === "content")?.tools.map((e) => e.manifest.slug),
-    ).toEqual(["email-signature", "md-to-pdf"]);
+    ).toEqual(["email-signature", "md-to-pdf", "cv-builder"]);
     expect(groups.find((group) => group.category === "image")?.tools.map((e) => e.manifest.slug)).toEqual([
       "image-crop",
       "svg-convert",
@@ -128,6 +134,7 @@ describe("registry lookups", () => {
     expect(getToolComponent("svg-convert")).toBeDefined();
     expect(getToolComponent("email-signature")).toBeDefined();
     expect(getToolComponent("password-generator")).toBeDefined();
+    expect(getToolComponent("cv-builder")).toBeDefined();
     expect(getToolComponent("anything-else")).toBeUndefined();
   });
 });
@@ -142,6 +149,7 @@ describe("code-splitting: chunk stays unfetched until its load() is called", () 
     expect(imageCropModuleFactory).not.toHaveBeenCalled();
     expect(svgConvertModuleFactory).not.toHaveBeenCalled();
     expect(emailSignatureModuleFactory).not.toHaveBeenCalled();
+    expect(cvBuilderModuleFactory).not.toHaveBeenCalled();
   });
 
   it("only fetches a chunk once its own load() is explicitly invoked", async () => {
@@ -172,5 +180,7 @@ describe("code-splitting: chunk stays unfetched until its load() is called", () 
     await passwordGeneratorEntry?.load();
 
     expect(passwordGeneratorModuleFactory).toHaveBeenCalledTimes(1);
+    // The CV builder's chunk is never fetched by opening other tools.
+    expect(cvBuilderModuleFactory).not.toHaveBeenCalled();
   });
 });

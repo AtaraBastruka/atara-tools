@@ -1,5 +1,6 @@
 import dynamic from "next/dynamic";
 import type { ComponentType } from "react";
+import { cvBuilderManifest } from "@/tools/cv-builder/manifest";
 import { emailSignatureManifest } from "@/tools/email-signature/manifest";
 import { imageCropManifest } from "@/tools/image-crop/manifest";
 import { mdToPdfManifest } from "@/tools/md-to-pdf/manifest";
@@ -34,6 +35,10 @@ export const TOOLS: ToolEntry[] = [
   {
     manifest: mdToPdfManifest,
     load: () => import("@/tools/md-to-pdf/Tool"),
+  },
+  {
+    manifest: cvBuilderManifest,
+    load: () => import("@/tools/cv-builder/Tool"),
   },
   {
     manifest: passwordGeneratorManifest,

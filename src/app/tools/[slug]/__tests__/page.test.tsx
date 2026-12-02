@@ -33,6 +33,7 @@ describe("generateStaticParams", () => {
       { slug: "svg-convert" },
       { slug: "email-signature" },
       { slug: "md-to-pdf" },
+      { slug: "cv-builder" },
       { slug: "password-generator" },
     ]);
   });

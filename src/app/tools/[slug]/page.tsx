@@ -29,7 +29,11 @@ export default async function ToolPage({
   }
 
   return (
-    <ToolShell title={entry.manifest.title} description={entry.manifest.description}>
+    <ToolShell
+      title={entry.manifest.title}
+      description={entry.manifest.description}
+      layout={entry.manifest.layout}
+    >
       {/*
         getToolComponent returns a component memoized once at module scope
         in the registry (see src/lib/tools-registry.ts) — it is never

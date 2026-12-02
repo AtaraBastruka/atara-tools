@@ -1,0 +1,364 @@
+"use client";
+
+import { memo, useCallback, useId } from "react";
+import {
+  createEntry,
+  createItem,
+  entryLabels,
+  isSectionBlank,
+  itemLabels,
+  PRESETS,
+  resolveSectionTitle,
+  textPlaceholder,
+  type CvLanguage,
+  type EntriesSection,
+  type EntryFields,
+  type Item,
+  type ItemsSection,
+  type Section,
+  type TextSection,
+} from "../model";
+import { Disclosure } from "./Disclosure";
+import { useEditorActions } from "./editor-context";
+import { EntryEditor } from "./EntryEditor";
+import { RichTextField } from "./RichTextField";
+import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  BUTTON_CLASS,
+  EyeIcon,
+  EyeOffIcon,
+  Field,
+  IconButton,
+  INPUT_CLASS,
+  PlusIcon,
+  TrashIcon,
+} from "./ui";
+
+const KIND_NAMES = { entries: "Entries", text: "Text", items: "Items" } as const;
+
+function plural(count: number, noun: string) {
+  return `${count} ${noun}${count === 1 ? "" : "s"}`;
+}
+
+/** One-line description of a collapsed section's contents. */
+function summarize(section: Section): string {
+  if (isSectionBlank(section)) return "Empty — open to fill in";
+  switch (section.kind) {
+    case "entries": {
+      const titles = section.entries.map((entry) => entry.title.trim()).filter(Boolean);
+      return titles.length ? titles.join(", ") : plural(section.entries.length, entryLabels(section).noun);
+    }
+    case "text":
+      return section.body
+        .split("\n")
+        .map((line) => line.replace(/^\s*[-*•·▪◦‣–]\s+/, "").replace(/[*_]/g, "").trim())
+        .filter(Boolean)
+        .join(" · ");
+    case "items":
+      return section.items
+        .map((item) => item.label.trim())
+        .filter(Boolean)
+        .join(", ");
+  }
+}
+
+const FIELD_KEYS: ReadonlyArray<keyof EntryFields> = ["subtitle", "location", "dates", "details"];
+
+function EntriesBody({
+  section,
+  expandedIds,
+  focusId,
+}: {
+  section: EntriesSection;
+  expandedIds: ReadonlySet<string>;
+  focusId: string | null;
+}) {
+  const { dispatch, reveal } = useEditorActions();
+  const labels = entryLabels(section);
+  const fieldNames: Record<keyof EntryFields, string> = {
+    subtitle: labels.subtitle,
+    location: "Location",
+    dates: "Dates",
+    details: "Details",
+  };
+
+  function addEntry() {
+    const entry = createEntry();
+    dispatch({ type: "entry/add", sectionId: section.id, entry });
+    reveal(entry.id);
+  }
+
+  return (
+    <>
+      <fieldset className="flex flex-col gap-2">
+        <legend className="mb-2 text-sm font-medium">Fields on each {labels.noun}</legend>
+        <div className="flex flex-wrap gap-x-5 gap-y-2">
+          {FIELD_KEYS.map((key) => (
+            <label key={key} className="flex items-center gap-2 text-sm pointer-coarse:min-h-11">
+              <input
+                type="checkbox"
+                checked={section.fields[key]}
+                onChange={(event) =>
+                  dispatch({
+                    type: "section/update",
+                    sectionId: section.id,
+                    patch: { fields: { [key]: event.target.checked } },
+                  })
+                }
+                className="size-4 accent-[var(--accent)]"
+              />
+              {fieldNames[key]}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      {section.entries.length ? (
+        <ul className="flex flex-col gap-3">
+          {section.entries.map((entry, index) => (
+            <EntryEditor
+              key={entry.id}
+              sectionId={section.id}
+              entry={entry}
+              fields={section.fields}
+              labels={labels}
+              expanded={expandedIds.has(entry.id)}
+              autoFocus={focusId === entry.id}
+              isFirst={index === 0}
+              isLast={index === section.entries.length - 1}
+            />
+          ))}
+        </ul>
+      ) : null}
+
+      <button type="button" className={`${BUTTON_CLASS} self-start`} onClick={addEntry}>
+        <PlusIcon />
+        Add {labels.noun}
+      </button>
+    </>
+  );
+}
+
+function TextBody({ section, autoFocus }: { section: TextSection; autoFocus: boolean }) {
+  const { dispatch } = useEditorActions();
+  const sectionId = section.id;
+  const setBody = useCallback(
+    (body: string) => dispatch({ type: "section/update", sectionId, patch: { body } }),
+    [dispatch, sectionId],
+  );
+  return (
+    <RichTextField
+      label="Content"
+      value={section.body}
+      onChange={setBody}
+      placeholder={textPlaceholder(section)}
+      minRows={5}
+      autoFocus={autoFocus}
+    />
+  );
+}
+
+const ItemRow = memo(function ItemRow({
+  sectionId,
+  item,
+  labelText,
+  detailText,
+  isFirst,
+  isLast,
+  autoFocus,
+}: {
+  sectionId: string;
+  item: Item;
+  labelText: string;
+  detailText: string;
+  isFirst: boolean;
+  isLast: boolean;
+  autoFocus: boolean;
+}) {
+  const { dispatch, announce, focusLater } = useEditorActions();
+  const itemId = item.id;
+  const name = item.label.trim() || "this item";
+
+  function move(delta: -1 | 1) {
+    dispatch({ type: "item/move", sectionId, itemId, delta });
+    announce(`Moved ${name} ${delta < 0 ? "up" : "down"}.`);
+    focusLater(`${itemId}-${delta < 0 ? "up" : "down"}`);
+  }
+
+  return (
+    <li className="grid gap-3 rounded-default border border-border bg-foreground/[0.02] p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_auto] sm:items-start">
+      <Field label={labelText}>
+        <input
+          value={item.label}
+          autoFocus={autoFocus}
+          onChange={(event) => dispatch({ type: "item/update", sectionId, itemId, patch: { label: event.target.value } })}
+          className={INPUT_CLASS}
+        />
+      </Field>
+      <Field label={detailText}>
+        <textarea
+          value={item.detail}
+          rows={2}
+          onChange={(event) => dispatch({ type: "item/update", sectionId, itemId, patch: { detail: event.target.value } })}
+          className={`${INPUT_CLASS} resize-y [field-sizing:content]`}
+        />
+      </Field>
+      <div className="flex justify-end gap-0.5 sm:pt-6">
+        <IconButton id={`${itemId}-up`} label={`Move ${name} up`} disabled={isFirst} onClick={() => move(-1)}>
+          <ArrowUpIcon />
+        </IconButton>
+        <IconButton id={`${itemId}-down`} label={`Move ${name} down`} disabled={isLast} onClick={() => move(1)}>
+          <ArrowDownIcon />
+        </IconButton>
+        <IconButton
+          label={`Remove ${name}`}
+          onClick={() => dispatch({ type: "item/remove", sectionId, itemId, undoMessage: `Removed “${name}”.` })}
+        >
+          <TrashIcon />
+        </IconButton>
+      </div>
+    </li>
+  );
+});
+
+function ItemsBody({ section, focusId }: { section: ItemsSection; focusId: string | null }) {
+  const { dispatch, reveal } = useEditorActions();
+  const labels = itemLabels(section);
+
+  return (
+    <>
+      {section.items.length ? (
+        <ul className="flex flex-col gap-3">
+          {section.items.map((item, index) => (
+            <ItemRow
+              key={item.id}
+              sectionId={section.id}
+              item={item}
+              labelText={labels.label}
+              detailText={labels.detail}
+              isFirst={index === 0}
+              isLast={index === section.items.length - 1}
+              autoFocus={focusId === item.id}
+            />
+          ))}
+        </ul>
+      ) : null}
+      <button
+        type="button"
+        className={`${BUTTON_CLASS} self-start`}
+        onClick={() => {
+          const item = createItem();
+          dispatch({ type: "item/add", sectionId: section.id, item });
+          reveal(item.id);
+        }}
+      >
+        <PlusIcon />
+        Add {labels.noun}
+      </button>
+    </>
+  );
+}
+
+export const SectionCard = memo(function SectionCard({
+  section,
+  language,
+  expanded,
+  expandedIds,
+  focusId,
+  isFirst,
+  isLast,
+}: {
+  section: Section;
+  language: CvLanguage;
+  expanded: boolean;
+  expandedIds: ReadonlySet<string>;
+  focusId: string | null;
+  isFirst: boolean;
+  isLast: boolean;
+}) {
+  const { dispatch, toggle, announce, focusLater } = useEditorActions();
+  const titleInputId = useId();
+  const sectionId = section.id;
+  const title = resolveSectionTitle(section, language);
+  const defaultTitle = section.preset ? PRESETS[section.preset].titles[language] : "";
+
+  function move(delta: -1 | 1) {
+    dispatch({ type: "section/move", sectionId, delta });
+    announce(`Moved ${title} ${delta < 0 ? "up" : "down"}.`);
+    focusLater(`${sectionId}-${delta < 0 ? "up" : "down"}`);
+  }
+
+  return (
+    <section className="rounded-default border border-border bg-background" aria-label={`${title} section`}>
+      <Disclosure
+        id={sectionId}
+        level={3}
+        title={title}
+        summary={summarize(section)}
+        expanded={expanded}
+        onToggle={() => toggle(sectionId)}
+        muted={section.hidden}
+        badge={
+          section.hidden ? (
+            <span className="shrink-0 rounded-full border border-border px-2 py-0.5 text-[11px] font-medium text-foreground/70">
+              Hidden
+            </span>
+          ) : null
+        }
+        actions={
+          <>
+            <IconButton id={`${sectionId}-up`} label={`Move ${title} up`} disabled={isFirst} onClick={() => move(-1)}>
+              <ArrowUpIcon />
+            </IconButton>
+            <IconButton id={`${sectionId}-down`} label={`Move ${title} down`} disabled={isLast} onClick={() => move(1)}>
+              <ArrowDownIcon />
+            </IconButton>
+            <IconButton
+              label={section.hidden ? `Show ${title} in the PDF` : `Hide ${title} from the PDF`}
+              onClick={() => dispatch({ type: "section/update", sectionId, patch: { hidden: !section.hidden } })}
+            >
+              {section.hidden ? <EyeOffIcon /> : <EyeIcon />}
+            </IconButton>
+            <IconButton
+              label={`Remove ${title}`}
+              onClick={() =>
+                dispatch({ type: "section/remove", sectionId, undoMessage: `Removed the “${title}” section.` })
+              }
+            >
+              <TrashIcon />
+            </IconButton>
+          </>
+        }
+      >
+        <div className="flex flex-col gap-4 p-4">
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor={titleInputId} className="text-sm font-medium">
+              Section title
+            </label>
+            <input
+              id={titleInputId}
+              value={section.title}
+              placeholder={defaultTitle || "Section title"}
+              onChange={(event) => dispatch({ type: "section/update", sectionId, patch: { title: event.target.value } })}
+              className={INPUT_CLASS}
+            />
+            <span className="text-xs text-foreground/60">
+              {defaultTitle
+                ? `Leave empty to use “${defaultTitle}”, which follows the CV language.`
+                : `${KIND_NAMES[section.kind]} section`}
+            </span>
+          </div>
+
+          {section.kind === "entries" ? (
+            <EntriesBody section={section} expandedIds={expandedIds} focusId={focusId} />
+          ) : section.kind === "text" ? (
+            <TextBody section={section} autoFocus={focusId === sectionId} />
+          ) : (
+            <ItemsBody section={section} focusId={focusId} />
+          )}
+        </div>
+      </Disclosure>
+    </section>
+  );
+});
