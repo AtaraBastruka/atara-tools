@@ -24,30 +24,30 @@ export function shapeRequiresPngOutput(shape: CropShapePresetId): boolean {
   return shape === "circle" || shape === "rounded-rectangle";
 }
 
+// Display names live in messages.ts, keyed by these ids, so each locale
+// names the presets in its own language.
 export interface CropAspectPreset {
   id: CropAspectPresetId;
-  label: string;
   /** width / height, or null for an unconstrained ("free") crop. */
   ratio: number | null;
 }
 
 export interface CropShapePreset {
   id: CropShapePresetId;
-  label: string;
 }
 
 export const CROP_ASPECT_PRESETS: CropAspectPreset[] = [
-  { id: "free", label: "Free", ratio: null },
-  { id: "1:1", label: "1:1 (square)", ratio: 1 },
-  { id: "4:3", label: "4:3", ratio: 4 / 3 },
-  { id: "16:9", label: "16:9", ratio: 16 / 9 },
-  { id: "9:16", label: "9:16", ratio: 9 / 16 },
+  { id: "free", ratio: null },
+  { id: "1:1", ratio: 1 },
+  { id: "4:3", ratio: 4 / 3 },
+  { id: "16:9", ratio: 16 / 9 },
+  { id: "9:16", ratio: 9 / 16 },
 ];
 
 export const CROP_SHAPE_PRESETS: CropShapePreset[] = [
-  { id: "rectangle", label: "Rectangle" },
-  { id: "rounded-rectangle", label: "Rounded rectangle" },
-  { id: "circle", label: "Circle" },
+  { id: "rectangle" },
+  { id: "rounded-rectangle" },
+  { id: "circle" },
 ];
 
 // Locked decision: circle forces 1:1 and disables every other aspect choice.

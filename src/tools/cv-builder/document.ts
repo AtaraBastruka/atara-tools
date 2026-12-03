@@ -19,9 +19,10 @@ import type { Margins } from "./templates/types";
 
 export const CSS_PX_PER_INCH = 96;
 
-export const PAGE_SIZES: Record<PageSize, { label: string; css: string; widthIn: number; heightIn: number }> = {
-  letter: { label: "Letter", css: "8.5in 11in", widthIn: 8.5, heightIn: 11 },
-  a4: { label: "A4", css: "210mm 297mm", widthIn: 210 / 25.4, heightIn: 297 / 25.4 },
+/** Paper sizes. Their names in the picker live in ../messages.ts. */
+export const PAGE_SIZES: Record<PageSize, { css: string; widthIn: number; heightIn: number }> = {
+  letter: { css: "8.5in 11in", widthIn: 8.5, heightIn: 11 },
+  a4: { css: "210mm 297mm", widthIn: 210 / 25.4, heightIn: 297 / 25.4 },
 };
 
 export const PAGE_SIZE_ORDER: readonly PageSize[] = ["letter", "a4"];

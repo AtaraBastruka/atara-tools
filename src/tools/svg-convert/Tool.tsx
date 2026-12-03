@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
+import { useMessages } from "@/i18n/LocaleProvider";
 import {
   buildDownloadFileName,
   DEFAULT_FORMAT,
@@ -18,6 +19,7 @@ import {
   type ScalePreset,
   type SvgIntrinsicSize,
 } from "./convert";
+import { svgConvertMessages } from "./messages";
 
 interface LoadedSvg {
   text: string;
@@ -37,12 +39,13 @@ export default function SvgConvertTool() {
   const [loaded, setLoaded] = useState<LoadedSvg | null>(null);
   const [format, setFormat] = useState<OutputFormat>(DEFAULT_FORMAT);
   const [scale, setScale] = useState<ScalePreset>(DEFAULT_SCALE);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<"readError" | "convertError" | null>(null);
   const [downloaded, setDownloaded] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const previewGenRef = useRef(0);
   const fileInputId = useId();
+  const t = useMessages(svgConvertMessages);
 
   const outputSize = loaded ? resolveOutputSize(loaded.intrinsic, scale) : null;
   const outputWidth = outputSize?.width;
@@ -105,7 +108,7 @@ export default function SvgConvertTool() {
       });
       setDownloaded(false);
     } catch {
-      setError("That file couldn't be read as an SVG. Try a different one.");
+      setError("readError");
     }
   }
 
@@ -121,7 +124,7 @@ export default function SvgConvertTool() {
       triggerDownload(blob, buildDownloadFileName(loaded.fileName, outputMimeType));
       setDownloaded(true);
     } catch {
-      setError("Converting that SVG failed. Try again, or use a different file.");
+      setError("convertError");
     }
   }
 
@@ -138,14 +141,14 @@ export default function SvgConvertTool() {
             onChange={handleFileChange}
             className="sr-only"
             tabIndex={-1}
-            aria-label="Choose SVG file"
+            aria-label={t.chooseFileLabel}
           />
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
             className="rounded-default bg-accent px-4 py-2 text-sm font-medium text-white transition hover:opacity-90"
           >
-            {loaded ? "Choose another SVG" : "Choose SVG"}
+            {loaded ? t.chooseAnother : t.choose}
           </button>
           {loaded ? <span className="text-sm text-foreground/70">{loaded.fileName}</span> : null}
         </div>
@@ -153,7 +156,7 @@ export default function SvgConvertTool() {
 
       {error ? (
         <p role="alert" className="text-sm text-red-600 dark:text-red-400">
-          {error}
+          {t[error]}
         </p>
       ) : null}
 
@@ -161,7 +164,7 @@ export default function SvgConvertTool() {
         <>
           <div className="flex flex-wrap gap-6">
             <fieldset className="flex flex-col gap-2">
-              <legend className="text-sm font-medium">Format</legend>
+              <legend className="text-sm font-medium">{t.format}</legend>
               <div className="flex flex-wrap gap-3">
                 {OUTPUT_FORMATS.map((option) => (
                   <label key={option.id} className="flex items-center gap-1.5 text-sm">
@@ -182,7 +185,7 @@ export default function SvgConvertTool() {
             </fieldset>
 
             <fieldset className="flex flex-col gap-2">
-              <legend className="text-sm font-medium">Scale</legend>
+              <legend className="text-sm font-medium">{t.scale}</legend>
               <div className="flex flex-wrap gap-3">
                 {SCALE_PRESETS.map((preset) => (
                   <label key={preset} className="flex items-center gap-1.5 text-sm">
@@ -201,15 +204,19 @@ export default function SvgConvertTool() {
                 ))}
               </div>
               <p className="text-xs text-foreground/60">
-                Source {Math.round(loaded.intrinsic.width)} × {Math.round(loaded.intrinsic.height)}{" "}
-                → {outputSize.width} × {outputSize.height} px
+                {t.sizes(
+                  Math.round(loaded.intrinsic.width),
+                  Math.round(loaded.intrinsic.height),
+                  outputSize.width,
+                  outputSize.height,
+                )}
               </p>
             </fieldset>
           </div>
 
           <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
             <div className="flex min-w-0 flex-1 flex-col gap-2">
-              <span className="text-sm font-medium">Original</span>
+              <span className="text-sm font-medium">{t.original}</span>
               <div
                 className="flex min-h-32 items-center justify-center rounded-default border border-border p-3"
                 style={{
@@ -222,15 +229,15 @@ export default function SvgConvertTool() {
                 {/* eslint-disable-next-line @next/next/no-img-element -- local object URL for a user-picked SVG */}
                 <img
                   src={loaded.url}
-                  alt="Selected SVG"
+                  alt={t.originalAlt}
                   className="max-h-48 max-w-full object-contain"
                 />
               </div>
             </div>
 
             <div className="flex w-full shrink-0 flex-col gap-2 lg:w-56">
-              <span className="text-sm font-medium">Preview</span>
-              <p className="text-xs text-foreground/60">This is exactly what downloads.</p>
+              <span className="text-sm font-medium">{t.preview}</span>
+              <p className="text-xs text-foreground/60">{t.previewHint}</p>
               <div
                 className="flex min-h-32 items-center justify-center rounded-default border border-border p-3"
                 style={{
@@ -244,11 +251,11 @@ export default function SvgConvertTool() {
                   // eslint-disable-next-line @next/next/no-img-element -- live canvas export preview
                   <img
                     src={previewUrl}
-                    alt="Converted preview"
+                    alt={t.previewAlt}
                     className="max-h-48 max-w-full object-contain"
                   />
                 ) : (
-                  <span className="text-xs text-foreground/50">Updating preview…</span>
+                  <span className="text-xs text-foreground/50">{t.previewUpdating}</span>
                 )}
               </div>
             </div>
@@ -260,16 +267,13 @@ export default function SvgConvertTool() {
               onClick={handleDownload}
               className="rounded-default bg-accent px-4 py-2 text-sm font-medium text-white transition hover:opacity-90"
             >
-              Download {format === "webp" ? "WebP" : "PNG"}
+              {t.download(format === "webp" ? "WebP" : "PNG")}
             </button>
-            {downloaded ? <span className="text-sm text-foreground/70">Downloaded.</span> : null}
+            {downloaded ? <span className="text-sm text-foreground/70">{t.downloaded}</span> : null}
           </div>
         </>
       ) : (
-        <p className="text-sm text-foreground/70">
-          Choose an SVG to start. Pick PNG or WebP and a scale, then download
-          — the preview is the exact raster that will be saved.
-        </p>
+        <p className="text-sm text-foreground/70">{t.empty}</p>
       )}
 
       {/*
@@ -277,10 +281,7 @@ export default function SvgConvertTool() {
         uploaded" is the site-wide promise; that reloading destroys work
         you have not downloaded is specific to this tool.
       */}
-      <p className="text-xs text-foreground/50">
-        Reloading the page loses any conversion you haven&apos;t downloaded
-        yet, with no way to recover it.
-      </p>
+      <p className="text-xs text-foreground/50">{t.reloadWarning}</p>
     </div>
   );
 }

@@ -2,6 +2,8 @@
 
 import { useCallback, useDeferredValue, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
+import { useLocale } from "@/i18n/LocaleProvider";
+import type { Locale } from "@/i18n/locales";
 import { AddSectionDialog } from "./components/AddSectionDialog";
 import { EditorActionsProvider, type EditorActions } from "./components/editor-context";
 import { PERSONAL_CARD_ID, PersonalEditor } from "./components/PersonalEditor";
@@ -16,11 +18,12 @@ import {
   PlusIcon,
   PRIMARY_BUTTON_CLASS,
   ResetIcon,
+  RichMessage,
   UploadIcon,
 } from "./components/ui";
-import { buildCvDocument, buildCvParts, buildCvSlug, PAGE_SIZE_ORDER, PAGE_SIZES } from "./document";
+import { buildCvDocument, buildCvParts, buildCvSlug, PAGE_SIZE_ORDER } from "./document";
 import { createExampleCv } from "./example";
-import { CV_LANGUAGES } from "./i18n";
+import { CV_LANGUAGES, cvLanguageFor } from "./i18n";
 import {
   createCustomSection,
   createEmptyCv,
@@ -36,6 +39,7 @@ import {
   type SectionKind,
   type TemplateId,
 } from "./model";
+import { cvMessages } from "./messages";
 import { parseCvJson } from "./normalize";
 import { printDocument } from "./print";
 import { editorReducer, type EditorState } from "./state";
@@ -63,14 +67,21 @@ function firstFieldId(section: Section): string {
   return section.id;
 }
 
-function initState(): EditorState {
-  return { cv: loadDraft() ?? createEmptyCv(), undo: null };
+/**
+ * A saved draft keeps the language it was written in. Only a brand-new CV
+ * picks one, and it picks the editor's: someone on the Spanish page most
+ * likely wants a Spanish CV, and can still switch it to English.
+ */
+function initState(locale: Locale): EditorState {
+  return { cv: loadDraft() ?? createEmptyCv({ language: cvLanguageFor(locale) }), undo: null };
 }
 
 type Notice = { kind: "error" | "status"; message: string };
 
 export function CvBuilder() {
-  const [state, dispatch] = useReducer(editorReducer, undefined, initState);
+  const locale = useLocale();
+  const t = cvMessages[locale];
+  const [state, dispatch] = useReducer(editorReducer, locale, initState);
   const { cv, undo } = state;
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => initialExpanded(state.cv));
   const [focusId, setFocusId] = useState<string | null>(null);
@@ -151,7 +162,7 @@ export function CvBuilder() {
     setDialogOpen(false);
     setExpanded((previous) => new Set(previous).add(section.id));
     reveal(firstFieldId(section));
-    announce(`Added the ${resolveSectionTitle(section, cv.settings.language)} section.`);
+    announce(t.notices.sectionAdded(resolveSectionTitle(section, cv.settings.language)));
   }
 
   function openDialog() {
@@ -164,13 +175,13 @@ export function CvBuilder() {
     try {
       await printDocument(buildCvDocument(cv));
     } catch {
-      setNotice({ kind: "error", message: "The print dialog couldn't be opened. Check that pop-ups aren't blocked, then try again." });
+      setNotice({ kind: "error", message: t.notices.printFailed });
     }
   }
 
   function handleExport() {
     downloadTextFile(`${buildCvSlug(cv)}.json`, serializeCv(cv), "application/json");
-    setNotice({ kind: "status", message: "Saved a .json copy. Import it here any time to keep editing." });
+    setNotice({ kind: "status", message: t.notices.exported });
   }
 
   async function handleImport(event: ChangeEvent<HTMLInputElement>) {
@@ -180,12 +191,12 @@ export function CvBuilder() {
     try {
       const imported = parseCvJson(await file.text());
       if (!imported) {
-        setNotice({ kind: "error", message: `“${file.name}” isn't a CV saved from this tool.` });
+        setNotice({ kind: "error", message: t.notices.notACv(file.name) });
         return;
       }
-      replaceCv(imported, blank ? undefined : `Opened “${file.name}”.`);
+      replaceCv(imported, blank ? undefined : t.notices.opened(file.name));
     } catch {
-      setNotice({ kind: "error", message: "That file couldn't be read. Try a different one." });
+      setNotice({ kind: "error", message: t.notices.unreadable });
     }
   }
 
@@ -221,23 +232,23 @@ export function CvBuilder() {
           <div className="flex flex-wrap items-end gap-3">
             <div className="grid flex-1 grid-cols-2 gap-3 min-[520px]:grid-cols-3 sm:max-w-xl">
               {settingsSelect(
-                "Design",
+                t.settings.design,
                 cv.settings.template,
                 (value) => dispatch({ type: "settings", patch: { template: value as TemplateId } }),
-                TEMPLATES.map((option) => ({ value: option.id, label: option.name })),
+                TEMPLATES.map((option) => ({ value: option.id, label: option.name[locale] })),
                 "col-span-2 min-[520px]:col-span-1",
               )}
               {settingsSelect(
-                "CV language",
+                t.settings.cvLanguage,
                 cv.settings.language,
                 (value) => dispatch({ type: "settings", patch: { language: value as CvLanguage } }),
                 CV_LANGUAGES.map((option) => ({ value: option.id, label: option.label })),
               )}
               {settingsSelect(
-                "Paper",
+                t.settings.paper,
                 cv.settings.pageSize,
                 (value) => dispatch({ type: "settings", patch: { pageSize: value as PageSize } }),
-                PAGE_SIZE_ORDER.map((size) => ({ value: size, label: PAGE_SIZES[size].label })),
+                PAGE_SIZE_ORDER.map((size) => ({ value: size, label: t.pageSizes[size] })),
               )}
             </div>
             <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
@@ -248,38 +259,35 @@ export function CvBuilder() {
                 onChange={handleImport}
                 className="sr-only"
                 tabIndex={-1}
-                aria-label="Choose a CV .json file"
+                aria-label={t.actions.chooseFile}
               />
               <button type="button" className={BUTTON_CLASS} onClick={() => importRef.current?.click()}>
                 <UploadIcon />
-                Open
+                {t.actions.open}
               </button>
               <button type="button" className={BUTTON_CLASS} onClick={handleExport} disabled={blank}>
                 <DownloadIcon />
-                Save copy
+                {t.actions.saveCopy}
               </button>
               <button
                 type="button"
                 className={BUTTON_CLASS}
                 disabled={blank}
                 onClick={() =>
-                  replaceCv(
-                    createEmptyCv({ ...cv.settings }),
-                    "Started a new CV.",
-                  )
+                  replaceCv(createEmptyCv({ ...cv.settings }), t.notices.startedNew)
                 }
               >
                 <ResetIcon />
-                Start over
+                {t.actions.startOver}
               </button>
               <button type="button" className={PRIMARY_BUTTON_CLASS} onClick={handleSave} disabled={blank}>
                 <FileIcon />
-                Save as PDF
+                {t.actions.saveAsPdf}
               </button>
             </div>
           </div>
           <p className="text-xs text-foreground/60">
-            <span className="font-medium text-foreground/80">{template.name}:</span> {template.description}
+            <span className="font-medium text-foreground/80">{template.name[locale]}:</span> {template.description[locale]}
           </p>
           {notice ? (
             <p
@@ -292,7 +300,7 @@ export function CvBuilder() {
         </div>
 
         {/* Phones show one pane at a time; wide screens show both. */}
-        <div className="grid grid-cols-2 gap-1 rounded-default border border-border p-1 lg:hidden" role="group" aria-label="Show">
+        <div className="grid grid-cols-2 gap-1 rounded-default border border-border p-1 lg:hidden" role="group" aria-label={t.panes.label}>
           {(["edit", "preview"] as const).map((pane) => (
             <button
               key={pane}
@@ -303,7 +311,7 @@ export function CvBuilder() {
                 view === pane ? "bg-foreground text-background" : "text-foreground/70 hover:bg-foreground/5"
               }`}
             >
-              {pane === "edit" ? "Edit" : "Preview"}
+              {pane === "edit" ? t.panes.edit : t.panes.preview}
             </button>
           ))}
         </div>
@@ -317,7 +325,7 @@ export function CvBuilder() {
               supportsPhoto={template.supportsPhoto}
             />
 
-            <h2 className="sr-only">Sections</h2>
+            <h2 className="sr-only">{t.sectionsHeading}</h2>
             {cv.sections.map((section, index) => (
               <SectionCard
                 key={section.id}
@@ -337,22 +345,19 @@ export function CvBuilder() {
               className="flex min-h-12 items-center justify-center gap-2 rounded-default border border-dashed border-border text-sm font-medium text-foreground/80 transition hover:border-accent hover:bg-foreground/5 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               <PlusIcon />
-              Add section
+              {t.addSection}
             </button>
 
             <div className="flex flex-col gap-1 pt-2 text-xs text-foreground/60">
               <p>
-                Your CV is saved in this browser only, so it&apos;s here when you come back — nothing is uploaded. On a
-                shared computer, use <strong className="font-medium">Start over</strong> when you&apos;re done.
+                <RichMessage text={t.storage.local} />
               </p>
               <p>
-                <strong className="font-medium">Save copy</strong> downloads a .json file you can open here later, on any
-                device.
+                <RichMessage text={t.storage.copy} />
               </p>
               {saveFailed ? (
                 <p role="alert" className="text-red-600 dark:text-red-400">
-                  This browser refused to keep the draft (storage full or private mode). Use Save copy so you don&apos;t lose
-                  your work.
+                  {t.storage.failed}
                 </p>
               ) : null}
             </div>
@@ -364,17 +369,16 @@ export function CvBuilder() {
               <div className="rounded-default border border-border bg-foreground/[0.04] p-3 sm:p-4">
                 {previewBlank ? (
                   <div className="flex flex-col items-center gap-3 px-4 py-16 text-center">
-                    <p className="text-sm text-foreground/70">Your CV appears here as you type.</p>
+                    <p className="text-sm text-foreground/70">{t.preview.empty}</p>
                     <button
                       type="button"
                       className={BUTTON_CLASS}
                       onClick={() => replaceCv(createExampleCv(cv.settings.language, cv.settings.template))}
                     >
-                      Load an example
+                      {t.preview.loadExample}
                     </button>
                     <p className="max-w-xs text-xs text-foreground/50">
-                      A made-up CV in {cv.settings.language === "es" ? "Spanish" : "English"} to see how it works. Start
-                      over to clear it.
+                      {t.preview.exampleNote(t.preview.languageNames[cv.settings.language])}
                     </p>
                   </div>
                 ) : (
@@ -382,9 +386,7 @@ export function CvBuilder() {
                 )}
               </div>
               <p className="text-xs text-foreground/60">
-                <strong className="font-medium">Save as PDF</strong> opens your browser&apos;s print dialog — choose{" "}
-                <strong className="font-medium">Save as PDF</strong> as the destination. The text stays real text, so
-                applicant tracking systems can read every word.
+                <RichMessage text={t.preview.printHint} />
               </p>
             </div>
           </div>
@@ -417,11 +419,11 @@ export function CvBuilder() {
               onClick={() => dispatch({ type: "undo/apply" })}
               className="rounded-default px-2 py-1 font-semibold text-accent transition hover:bg-accent/10 focus-visible:outline-2 focus-visible:outline-accent pointer-coarse:min-h-11"
             >
-              Undo
+              {t.undo.undo}
             </button>
             <button
               type="button"
-              aria-label="Dismiss"
+              aria-label={t.undo.dismiss}
               onClick={() => dispatch({ type: "undo/dismiss" })}
               className="rounded-default p-1 text-foreground/60 transition hover:bg-foreground/10 hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent pointer-coarse:p-3"
             >

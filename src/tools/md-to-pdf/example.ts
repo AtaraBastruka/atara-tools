@@ -1,12 +1,15 @@
+import type { Localized } from "@/i18n/locales";
+
 /**
- * Sample document for the "Load example" button. Exercises every construct
- * the parser supports, so it doubles as a visible statement of scope: what
- * is not in here is not supported.
+ * Sample document for the "Load example" button, one per UI locale. Each
+ * exercises every construct the parser supports, so it doubles as a
+ * visible statement of scope: what is not in here is not supported. Keep
+ * the translations structurally identical.
  *
  * Fictional throughout — reserved example.com domains, no real people or
  * organisations. See the catalog convention on placeholder copy.
  */
-export const EXAMPLE_MARKDOWN = `# Quarterly Field Report
+const EN = `# Quarterly Field Report
 
 A short document showing what this tool renders. Everything below is
 fictional.
@@ -76,3 +79,76 @@ with corrections.
 *Prepared by the field team. Figures are provisional until the coverage map
 is filed.*
 `;
+
+const ES = `# Informe trimestral de campo
+
+Un documento breve que muestra lo que convierte esta herramienta. Todo lo que
+aparece abajo es ficticio.
+
+## Resumen
+
+El estudio de la **ruta norte** terminó antes de lo previsto. La cobertura subió
+al _94 %_, y las dos zonas pendientes ya están programadas para el próximo periodo.
+
+> Nota de campo: la cresta oriental sigue inaccesible después de las lluvias.
+> Repetir el estudio cuando se seque el camino de acceso.
+
+## Hallazgos
+
+1. La cobertura de señal mejoró en los tres corredores.
+2. Dos mástiles repetidores necesitan piezas de repuesto.
+3. La batería de las unidades más antiguas se agota rápido bajo cero.
+
+### Pendientes
+
+- Reemplazar el mástil del punto de ruta 14
+- Repetir el estudio de la cresta oriental
+  - Requiere el camino de acceso seco
+  - Reservar dos días completos
+- Entregar el mapa de cobertura actualizado
+
+## Mediciones
+
+| Corredor | Cobertura | Cambio |  Estado |
+| :------- | --------: | -----: | :-----: |
+| Norte    |      94 % |   +6 % |   OK    |
+| Central  |      88 % |   +2 % |   OK    |
+| Este     |      61 % |   -1 % | Revisar |
+
+## Modelo
+
+La cobertura sigue $c = 1 - e^{-\\lambda t}$ para una tasa de estudio $\\lambda$, y
+la brecha esperada en $n$ corredores es
+
+$$
+\\bar{g} = \\frac{1}{n}\\sum_{i=1}^{n} (1 - c_i)
+$$
+
+## Configuración de ejemplo
+
+Las unidades de estudio leen un pequeño archivo de configuración al arrancar:
+
+\`\`\`json
+{
+  "interval_seconds": 300,
+  "corridors": ["north", "central", "east"],
+  "retry": { "attempts": 3, "backoff": "exponential" }
+}
+\`\`\`
+
+No configures \`interval_seconds\` por debajo de 120: con un valor menor, las
+unidades agotan la batería antes de que cierre el periodo de recolección.
+
+## Referencias
+
+Consulta [el manual del estudio](https://example.com/handbook) para ver la
+metodología completa, o escribe a [surveys@example.org](mailto:surveys@example.org)
+con correcciones.
+
+---
+
+*Preparado por el equipo de campo. Las cifras son provisionales hasta que se
+entregue el mapa de cobertura.*
+`;
+
+export const EXAMPLE_MARKDOWN: Localized<string> = { en: EN, es: ES };

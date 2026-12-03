@@ -1,8 +1,10 @@
 "use client";
 
 import { memo, useCallback, useId } from "react";
-import { formatDateRange, MONTH_OPTIONS } from "../i18n";
-import type { Entry, EntryFields, EntryLabels, YearMonth } from "../model";
+import { useLocale } from "@/i18n/LocaleProvider";
+import { cvLanguageFor, formatDateRange } from "../i18n";
+import { cvMessages, type EntryLabels } from "../messages";
+import type { Entry, EntryFields, YearMonth } from "../model";
 import { Disclosure } from "./Disclosure";
 import { useEditorActions } from "./editor-context";
 import { RichTextField } from "./RichTextField";
@@ -19,28 +21,29 @@ function YearMonthField({
   onChange: (value: YearMonth) => void;
   disabled?: boolean;
 }) {
+  const t = cvMessages[useLocale()];
   return (
     <fieldset className="flex min-w-0 flex-col gap-1.5" disabled={disabled}>
       <legend className="mb-1.5 text-sm font-medium">{legend}</legend>
       <div className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-2">
         <select
-          aria-label={`${legend} month`}
+          aria-label={t.entry.monthOf(legend)}
           value={value.month ?? ""}
           onChange={(event) => onChange({ ...value, month: event.target.value ? Number(event.target.value) : null })}
           className={INPUT_CLASS}
         >
-          <option value="">Month</option>
-          {MONTH_OPTIONS.map((month) => (
-            <option key={month.value} value={month.value}>
-              {month.label}
+          <option value="">{t.entry.month}</option>
+          {t.months.map((month, index) => (
+            <option key={month} value={index + 1}>
+              {month}
             </option>
           ))}
         </select>
         <input
-          aria-label={`${legend} year`}
+          aria-label={t.entry.yearOf(legend)}
           inputMode="numeric"
           maxLength={4}
-          placeholder="Year"
+          placeholder={t.entry.year}
           value={value.year}
           onChange={(event) => onChange({ ...value, year: event.target.value.replace(/\D/g, "").slice(0, 4) })}
           className={INPUT_CLASS}
@@ -69,6 +72,8 @@ export const EntryEditor = memo(function EntryEditor({
   isFirst: boolean;
   isLast: boolean;
 }) {
+  const locale = useLocale();
+  const t = cvMessages[locale];
   const { dispatch, toggle, announce, focusLater } = useEditorActions();
   const currentId = useId();
   const entryId = entry.id;
@@ -79,14 +84,18 @@ export const EntryEditor = memo(function EntryEditor({
   );
   const setDetails = useCallback((details: string) => update({ details }), [update]);
 
-  const title = entry.title.trim() || `Untitled ${labels.noun}`;
-  const summary = [fields.subtitle ? entry.subtitle.trim() : "", fields.dates ? formatDateRange(entry, "en") : ""]
+  const title = entry.title.trim() || t.entry.untitled(labels.noun);
+  // Dates in the card summary are editor text, so they follow the editor's language.
+  const summary = [
+    fields.subtitle ? entry.subtitle.trim() : "",
+    fields.dates ? formatDateRange(entry, cvLanguageFor(locale)) : "",
+  ]
     .filter(Boolean)
     .join(" · ");
 
   function move(delta: -1 | 1) {
     dispatch({ type: "entry/move", sectionId, entryId, delta });
-    announce(`Moved ${title} ${delta < 0 ? "up" : "down"}.`);
+    announce(t.card.moved(title, delta < 0));
     focusLater(`${entryId}-${delta < 0 ? "up" : "down"}`);
   }
 
@@ -101,17 +110,15 @@ export const EntryEditor = memo(function EntryEditor({
         onToggle={() => toggle(entryId)}
         actions={
           <>
-            <IconButton id={`${entryId}-up`} label={`Move ${title} up`} disabled={isFirst} onClick={() => move(-1)}>
+            <IconButton id={`${entryId}-up`} label={t.card.moveUp(title)} disabled={isFirst} onClick={() => move(-1)}>
               <ArrowUpIcon />
             </IconButton>
-            <IconButton id={`${entryId}-down`} label={`Move ${title} down`} disabled={isLast} onClick={() => move(1)}>
+            <IconButton id={`${entryId}-down`} label={t.card.moveDown(title)} disabled={isLast} onClick={() => move(1)}>
               <ArrowDownIcon />
             </IconButton>
             <IconButton
-              label={`Remove ${title}`}
-              onClick={() =>
-                dispatch({ type: "entry/remove", sectionId, entryId, undoMessage: `Removed “${title}”.` })
-              }
+              label={t.card.remove(title)}
+              onClick={() => dispatch({ type: "entry/remove", sectionId, entryId, undoMessage: t.card.removed(title) })}
             >
               <TrashIcon />
             </IconButton>
@@ -133,7 +140,7 @@ export const EntryEditor = memo(function EntryEditor({
             </Field>
           ) : null}
           {fields.location ? (
-            <Field label="Location">
+            <Field label={t.entry.location}>
               <input
                 value={entry.location}
                 onChange={(event) => update({ location: event.target.value })}
@@ -144,9 +151,9 @@ export const EntryEditor = memo(function EntryEditor({
           ) : null}
           {fields.dates ? (
             <div className="grid gap-4 sm:col-span-2 sm:grid-cols-2">
-              <YearMonthField legend="Start" value={entry.start} onChange={(start) => update({ start })} />
+              <YearMonthField legend={t.entry.start} value={entry.start} onChange={(start) => update({ start })} />
               <div className="flex flex-col gap-2">
-                <YearMonthField legend="End" value={entry.end} onChange={(end) => update({ end })} disabled={entry.current} />
+                <YearMonthField legend={t.entry.end} value={entry.end} onChange={(end) => update({ end })} disabled={entry.current} />
                 <label htmlFor={currentId} className="flex items-center gap-2 text-sm pointer-coarse:min-h-11">
                   <input
                     id={currentId}
@@ -163,10 +170,10 @@ export const EntryEditor = memo(function EntryEditor({
           {fields.details ? (
             <div className="sm:col-span-2">
               <RichTextField
-                label="Details"
+                label={t.entry.details}
                 value={entry.details}
                 onChange={setDetails}
-                placeholder={"- What you did, one achievement per line\n- Numbers help: “cut waste by 15%”"}
+                placeholder={t.entry.detailsPlaceholder}
               />
             </div>
           ) : null}

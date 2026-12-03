@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import type { ChangeEvent, PointerEvent as ReactPointerEvent } from "react";
+import { useMessages } from "@/i18n/LocaleProvider";
 import {
   applyCropDrag,
   buildDownloadFileName,
@@ -25,6 +26,7 @@ import {
   type CropAspectPresetId,
   type CropShapePresetId,
 } from "./presets";
+import { imageCropMessages } from "./messages";
 
 interface LoadedImage {
   url: string;
@@ -35,18 +37,19 @@ interface LoadedImage {
   mimeType: string;
 }
 
-const CORNER_HANDLES: { id: CropHandle; label: string; className: string }[] = [
-  { id: "nw", label: "Resize crop from top-left", className: "-left-2 -top-2 cursor-nwse-resize" },
-  { id: "ne", label: "Resize crop from top-right", className: "-right-2 -top-2 cursor-nesw-resize" },
-  { id: "sw", label: "Resize crop from bottom-left", className: "-left-2 -bottom-2 cursor-nesw-resize" },
-  { id: "se", label: "Resize crop from bottom-right", className: "-right-2 -bottom-2 cursor-nwse-resize" },
+// Each handle's accessible name is in messages.ts (resizeHandles), keyed by id.
+const CORNER_HANDLES: { id: Exclude<CropHandle, "move">; className: string }[] = [
+  { id: "nw", className: "-left-2 -top-2 cursor-nwse-resize" },
+  { id: "ne", className: "-right-2 -top-2 cursor-nesw-resize" },
+  { id: "sw", className: "-left-2 -bottom-2 cursor-nesw-resize" },
+  { id: "se", className: "-right-2 -bottom-2 cursor-nwse-resize" },
 ];
 
-const EDGE_HANDLES: { id: CropHandle; label: string; className: string }[] = [
-  { id: "n", label: "Resize crop from top edge", className: "left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 cursor-ns-resize" },
-  { id: "s", label: "Resize crop from bottom edge", className: "bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 cursor-ns-resize" },
-  { id: "e", label: "Resize crop from right edge", className: "right-0 top-1/2 -translate-y-1/2 translate-x-1/2 cursor-ew-resize" },
-  { id: "w", label: "Resize crop from left edge", className: "left-0 top-1/2 -translate-x-1/2 -translate-y-1/2 cursor-ew-resize" },
+const EDGE_HANDLES: { id: Exclude<CropHandle, "move">; className: string }[] = [
+  { id: "n", className: "left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 cursor-ns-resize" },
+  { id: "s", className: "bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 cursor-ns-resize" },
+  { id: "e", className: "right-0 top-1/2 -translate-y-1/2 translate-x-1/2 cursor-ew-resize" },
+  { id: "w", className: "left-0 top-1/2 -translate-x-1/2 -translate-y-1/2 cursor-ew-resize" },
 ];
 
 function CropDimOverlay({
@@ -119,7 +122,8 @@ export default function ImageCropTool() {
   const [crop, setCrop] = useState<CropBox>(DEFAULT_CROP_BOX);
   const [aspect, setAspect] = useState<CropAspectPresetId>("free");
   const [shape, setShape] = useState<CropShapePresetId>("rectangle");
-  const [error, setError] = useState<string | null>(null);
+  // A message key rather than text, so an error already on screen follows the locale.
+  const [error, setError] = useState<"readError" | "cropError" | null>(null);
   const [downloaded, setDownloaded] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const imageRef = useRef<HTMLImageElement>(null);
@@ -128,6 +132,7 @@ export default function ImageCropTool() {
   const previewGenRef = useRef(0);
   const fileInputId = useId();
   const overlayMaskId = useId();
+  const t = useMessages(imageCropMessages);
 
   // Recomputed every render from the two preset selections rather than
   // stored itself — keeps "circle forces 1:1" a pure function of state
@@ -202,7 +207,7 @@ export default function ImageCropTool() {
       setCrop(constrainBoxToAspect(DEFAULT_CROP_BOX, aspectRatio));
       setDownloaded(false);
     } catch {
-      setError("That file couldn't be read as an image. Try a different one.");
+      setError("readError");
     }
   }
 
@@ -276,14 +281,14 @@ export default function ImageCropTool() {
       triggerDownload(blob, filename);
       setDownloaded(true);
     } catch {
-      setError("Cropping that image failed. Try again, or use a different file.");
+      setError("cropError");
     }
   }
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
-        <span className="text-sm font-medium">Image</span>
+        <span className="text-sm font-medium">{t.image}</span>
         <div className="flex flex-wrap items-center gap-3">
           <input
             ref={fileInputRef}
@@ -293,14 +298,14 @@ export default function ImageCropTool() {
             onChange={handleFileChange}
             className="sr-only"
             tabIndex={-1}
-            aria-label="Choose image file"
+            aria-label={t.chooseFileLabel}
           />
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
             className="rounded-default bg-accent px-4 py-2 text-sm font-medium text-white transition hover:opacity-90"
           >
-            {loaded ? "Choose another image" : "Choose image"}
+            {loaded ? t.chooseAnother : t.choose}
           </button>
           {loaded ? (
             <span className="text-sm text-foreground/70">{loaded.fileName}</span>
@@ -310,7 +315,7 @@ export default function ImageCropTool() {
 
       {error ? (
         <p role="alert" className="text-sm text-red-600 dark:text-red-400">
-          {error}
+          {t[error]}
         </p>
       ) : null}
 
@@ -318,7 +323,7 @@ export default function ImageCropTool() {
         <>
           <div className="flex flex-wrap gap-6">
             <fieldset className="flex flex-col gap-2">
-              <legend className="text-sm font-medium">Aspect ratio</legend>
+              <legend className="text-sm font-medium">{t.aspectRatio}</legend>
               <div className="flex flex-wrap gap-3">
                 {CROP_ASPECT_PRESETS.map((preset) => (
                   <label key={preset.id} className="flex items-center gap-1.5 text-sm">
@@ -330,14 +335,14 @@ export default function ImageCropTool() {
                       disabled={isAspectPresetDisabled(shape, preset.id)}
                       onChange={() => handleAspectChange(preset.id)}
                     />
-                    {preset.label}
+                    {t.aspects[preset.id]}
                   </label>
                 ))}
               </div>
             </fieldset>
 
             <fieldset className="flex flex-col gap-2">
-              <legend className="text-sm font-medium">Shape</legend>
+              <legend className="text-sm font-medium">{t.shape}</legend>
               <div className="flex flex-wrap gap-3">
                 {CROP_SHAPE_PRESETS.map((preset) => (
                   <label key={preset.id} className="flex items-center gap-1.5 text-sm">
@@ -348,7 +353,7 @@ export default function ImageCropTool() {
                       checked={shape === preset.id}
                       onChange={() => handleShapeChange(preset.id)}
                     />
-                    {preset.label}
+                    {t.shapes[preset.id]}
                   </label>
                 ))}
               </div>
@@ -365,13 +370,13 @@ export default function ImageCropTool() {
               <img
                 ref={imageRef}
                 src={loaded.url}
-                alt="Selected for cropping"
+                alt={t.imageAlt}
                 className="block max-h-[60vh] max-w-full"
               />
               <CropDimOverlay crop={crop} shape={shape} maskId={overlayMaskId} />
               <div
                 role="group"
-                aria-label="Crop region"
+                aria-label={t.cropRegion}
                 data-handle="move"
                 onPointerDown={handlePointerDown}
                 className={`absolute cursor-move border-2 border-accent bg-transparent shadow-[0_0_0_1px_rgba(255,255,255,0.35)_inset] ${
@@ -393,7 +398,7 @@ export default function ImageCropTool() {
                     key={handle.id}
                     role="button"
                     tabIndex={0}
-                    aria-label={handle.label}
+                    aria-label={t.resizeHandles[handle.id]}
                     data-handle={handle.id}
                     onPointerDown={handlePointerDown}
                     className={`absolute h-4 w-4 rounded-full border-2 border-accent bg-background shadow-sm ${handle.className}`}
@@ -405,7 +410,7 @@ export default function ImageCropTool() {
                         key={handle.id}
                         role="button"
                         tabIndex={0}
-                        aria-label={handle.label}
+                        aria-label={t.resizeHandles[handle.id]}
                         data-handle={handle.id}
                         onPointerDown={handlePointerDown}
                         className={`absolute h-4 w-4 rounded-full border-2 border-accent bg-background shadow-sm ${handle.className}`}
@@ -416,11 +421,8 @@ export default function ImageCropTool() {
             </div>
 
             <div className="flex w-full shrink-0 flex-col gap-2 lg:w-56">
-              <span className="text-sm font-medium">Preview</span>
-              <p className="text-xs text-foreground/60">
-                This is exactly what downloads — including transparent corners on
-                rounded or circle shapes.
-              </p>
+              <span className="text-sm font-medium">{t.preview}</span>
+              <p className="text-xs text-foreground/60">{t.previewHint}</p>
               <div
                 className="flex min-h-32 items-center justify-center rounded-default border border-border p-3"
                 style={{
@@ -434,11 +436,11 @@ export default function ImageCropTool() {
                   // eslint-disable-next-line @next/next/no-img-element -- live canvas export preview
                   <img
                     src={previewUrl}
-                    alt="Crop preview"
+                    alt={t.previewAlt}
                     className="max-h-48 max-w-full object-contain"
                   />
                 ) : (
-                  <span className="text-xs text-foreground/50">Updating preview…</span>
+                  <span className="text-xs text-foreground/50">{t.previewUpdating}</span>
                 )}
               </div>
             </div>
@@ -450,17 +452,13 @@ export default function ImageCropTool() {
               onClick={handleDownload}
               className="rounded-default bg-accent px-4 py-2 text-sm font-medium text-white transition hover:opacity-90"
             >
-              Download crop
+              {t.download}
             </button>
-            {downloaded ? <span className="text-sm text-foreground/70">Downloaded.</span> : null}
+            {downloaded ? <span className="text-sm text-foreground/70">{t.downloaded}</span> : null}
           </div>
         </>
       ) : (
-        <p className="text-sm text-foreground/70">
-          Choose an image to start. Drag inside the box to move it, drag corners
-          or edges (in Free mode) to resize, and watch the preview update as you
-          go — pick an aspect ratio or circle shape once your image is loaded.
-        </p>
+        <p className="text-sm text-foreground/70">{t.empty}</p>
       )}
 
       {/*
@@ -468,10 +466,7 @@ export default function ImageCropTool() {
         uploaded" is the site-wide promise; that reloading destroys work
         you have not downloaded is specific to this tool.
       */}
-      <p className="text-xs text-foreground/50">
-        Reloading the page loses any crop you haven&apos;t downloaded yet,
-        with no way to recover it.
-      </p>
+      <p className="text-xs text-foreground/50">{t.reloadWarning}</p>
     </div>
   );
 }

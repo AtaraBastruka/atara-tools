@@ -1,7 +1,9 @@
 "use client";
 
 import { memo, useCallback, useEffect, useRef, useState } from "react";
+import { useMessages } from "@/i18n/LocaleProvider";
 import type { CvParts, PageGeometry } from "../document";
+import { cvMessages } from "../messages";
 import { estimatePageBreaks, measureBlocks } from "../preview-pages";
 
 /**
@@ -40,6 +42,7 @@ export const Preview = memo(function Preview({
   /** True while the preview lags behind the editor (deferred render). */
   stale: boolean;
 }) {
+  const t = useMessages(cvMessages).preview;
   const frameRef = useRef<HTMLIFrameElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
   // Read only from callbacks, so the measuring callback stays stable while
@@ -94,8 +97,8 @@ export const Preview = memo(function Preview({
   return (
     <div ref={viewportRef} className="flex w-full flex-col gap-2">
       <p className="text-xs text-foreground/60" aria-live="polite">
-        {pages === 1 ? "1 page" : `${pages} pages`}
-        {pages > 1 ? " · dashed lines mark where pages are expected to break" : ""}
+        {t.pageCount(pages)}
+        {pages > 1 ? t.breaksHint : ""}
       </p>
       <div
         className="relative mx-auto"
@@ -109,7 +112,7 @@ export const Preview = memo(function Preview({
         >
           <iframe
             ref={frameRef}
-            title="CV preview"
+            title={t.frameTitle}
             srcDoc={SHELL}
             sandbox="allow-same-origin"
             onLoad={() => setFrameReady(true)}
@@ -123,7 +126,7 @@ export const Preview = memo(function Preview({
               style={{ top: y }}
             >
               <span className="absolute right-2 top-1 rounded bg-rose-500 px-1.5 py-0.5 text-[11px] font-semibold text-white">
-                Page {index + 2}
+                {t.pageMarker(index + 2)}
               </span>
             </div>
           ))}

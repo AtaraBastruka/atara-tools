@@ -86,8 +86,8 @@ export function toggleBulletsEdit(value: string, start: number, end: number): Te
 }
 
 /** Wraps the selection as a link and selects the URL part, ready to paste over. */
-export function linkEdit(value: string, start: number, end: number): TextEdit {
-  const label = value.slice(start, end).trim() || "link text";
+export function linkEdit(value: string, start: number, end: number, placeholder = "link text"): TextEdit {
+  const label = value.slice(start, end).trim() || placeholder;
   const url = "https://";
   const insert = `[${label}](${url})`;
   const urlStart = start + label.length + 3;

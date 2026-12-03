@@ -6,7 +6,7 @@ import MdToPdfTool from "../Tool";
 // implement. Mocking this seam keeps the component's own behaviour testable
 // without asserting on a DOM API that isn't there.
 const printDocument = vi.hoisted(() =>
-  vi.fn((_html: string) => Promise.resolve()),
+  vi.fn<(html: string) => Promise<void>>(() => Promise.resolve()),
 );
 vi.mock("../print", () => ({ printDocument }));
 

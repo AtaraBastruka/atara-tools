@@ -1,7 +1,9 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { useMessages } from "@/i18n/LocaleProvider";
 import { CvBuilder } from "./CvBuilder";
+import { cvMessages } from "./messages";
 
 const subscribeNever = () => () => {};
 
@@ -18,6 +20,7 @@ const subscribeNever = () => () => {};
  * see eslint.config.mjs's `no-restricted-imports` boundary.
  */
 export default function CvBuilderTool() {
+  const t = useMessages(cvMessages);
   const isClient = useSyncExternalStore(
     subscribeNever,
     () => true,
@@ -27,7 +30,7 @@ export default function CvBuilderTool() {
   if (!isClient) {
     return (
       <div className="flex min-h-96 items-center justify-center rounded-default border border-border">
-        <p className="text-sm text-foreground/60">Loading the CV builder…</p>
+        <p className="text-sm text-foreground/60">{t.loading}</p>
       </div>
     );
   }

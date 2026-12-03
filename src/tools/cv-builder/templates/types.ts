@@ -1,3 +1,4 @@
+import type { Localized } from "@/i18n/locales";
 import type { SafeHtml } from "@/lib/html";
 import type { CvDocument, TemplateId } from "../model";
 
@@ -21,9 +22,10 @@ export interface Margins {
  */
 export interface CvTemplate {
   id: TemplateId;
-  name: string;
-  /** One line for the design picker. */
-  description: string;
+  /** The design's name in the picker, per editor locale. */
+  name: Localized<string>;
+  /** One line for the design picker, per editor locale. */
+  description: Localized<string>;
   /** Whether this design has a place for a photo. */
   supportsPhoto: boolean;
   margins: Margins;

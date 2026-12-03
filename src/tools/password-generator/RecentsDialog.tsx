@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { Dialog } from "@/components/ui/Dialog";
+import { useMessages } from "@/i18n/LocaleProvider";
+import { passwordGeneratorMessages } from "./messages";
 
 /**
  * Copy-only recents view (locked decision: no click-to-refill — see spec:
@@ -21,6 +23,7 @@ export function RecentsDialog({
   onClear: () => void;
 }) {
   const [copiedValue, setCopiedValue] = useState<string | null>(null);
+  const t = useMessages(passwordGeneratorMessages);
 
   async function handleCopy(value: string) {
     await navigator.clipboard.writeText(value);
@@ -28,12 +31,10 @@ export function RecentsDialog({
   }
 
   return (
-    <Dialog open={open} onClose={onClose} title="Recents">
+    <Dialog open={open} onClose={onClose} title={t.recentsTitle}>
       <div className="flex flex-col gap-4">
         {values.length === 0 ? (
-          <p className="text-sm text-foreground/70">
-            Nothing generated yet.
-          </p>
+          <p className="text-sm text-foreground/70">{t.recentsEmpty}</p>
         ) : (
           <ul className="flex max-h-64 flex-col gap-2 overflow-y-auto">
             {values.map((value, index) => (
@@ -46,7 +47,7 @@ export function RecentsDialog({
                   onClick={() => handleCopy(value)}
                   className="shrink-0 rounded-default border border-border px-3 py-2 text-sm transition hover:bg-foreground/5"
                 >
-                  {copiedValue === value ? "Copied" : "Copy"}
+                  {copiedValue === value ? t.copied : t.copy}
                 </button>
               </li>
             ))}
@@ -59,16 +60,10 @@ export function RecentsDialog({
           disabled={values.length === 0}
           className="self-start rounded-default border border-border px-3 py-2 text-sm transition hover:bg-foreground/5 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          Clear all
+          {t.clearAll}
         </button>
 
-        <p className="text-xs text-foreground/50">
-          These are the actual values you&apos;ve generated recently, kept
-          only in this browser&apos;s local storage. This isn&apos;t a
-          password vault: it isn&apos;t encrypted, isn&apos;t backed up, and
-          disappears the moment you clear it above or clear this
-          site&apos;s data in your browser.
-        </p>
+        <p className="text-xs text-foreground/50">{t.recentsNote}</p>
       </div>
     </Dialog>
   );

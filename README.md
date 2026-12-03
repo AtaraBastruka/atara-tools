@@ -37,12 +37,15 @@ runtime (suitable for any static host, deployed here on Vercel).
 Tools follow one explicit convention — no auto-discovery magic:
 
 1. Create a folder under `src/tools/<slug>/` with:
-   - `manifest.ts` — exports a `ToolManifest` (`slug`, `title`,
-     `description`, `category`, and optionally `layout: "wide"` for tools
-     that need side-by-side panes, like an editor next to a live preview).
+   - `manifest.ts` — exports a `ToolManifest`: `slug`; `title` and
+     `description`, one per language (`{ en: "…", es: "…" }`);
+     `category`; and optionally `layout: "wide"` for tools that need
+     side-by-side panes, like an editor next to a live preview.
    - `Tool.tsx` — a default-exported React component. It renders inside a
      shared `ToolShell` (title/description/action bar) and owns its own
      content area fully — no imposed API beyond that.
+   - `messages.ts` — every string the tool shows, in every language (see
+     [Languages](#languages)).
 2. Add one entry to `src/lib/tools-registry.ts`'s `TOOLS` array, loading the
    tool via a **literal** dynamic `import()` path (never interpolate a slug
    into `import()` — that keeps the module graph closed to arbitrary
@@ -51,11 +54,53 @@ Tools follow one explicit convention — no auto-discovery magic:
 3. The tool's category appears in the catalog/nav automatically once it has
    at least one tool; categories with zero tools never render.
 4. Only if the tool needs a *new* category: add it to `ToolCategory` in
-   `src/lib/types.ts`, then to `CATEGORY_LABELS` and `CATEGORY_ORDER` in
-   the registry. The label map is a `Record<ToolCategory, string>`, so
-   TypeScript will point at anything you missed.
+   `src/lib/types.ts`, then to `CATEGORY_LABELS` (one label per language)
+   and `CATEGORY_ORDER` in the registry. The label map is a
+   `Record<ToolCategory, Localized<string>>`, so TypeScript will point at
+   anything you missed.
 
-That's it: **one new folder + one registry line** turns a tool on.
+That's it: **one new folder + one registry line** turns a tool on, in
+every language.
+
+## Languages
+
+The site is published in English and Spanish:
+
+| | English | Spanish |
+|---|---|---|
+| Catalog | `/` | `/es` |
+| A tool | `/tools/<slug>` | `/es/tools/<slug>` |
+
+- **The URL decides the language.** English keeps the unprefixed URLs the
+  site always had, so links already shared keep working. Each language
+  has its own root layout (`src/app/(en)/`, `src/app/(es)/`) that renders
+  the shared pages in `src/app/_site/`, so `<html lang>`, the page title,
+  the description and the `hreflang` links are right in the static HTML.
+  There is no middleware and no redirect (`output: "export"` has neither).
+- **Strings live next to the code that shows them.** Each tool has a
+  `messages.ts`; the shell's are in `src/components/shell/messages.ts`.
+  Write them with `defineMessages` from `src/i18n/locales.ts`:
+
+  ```ts
+  export const messages = defineMessages({
+    en: { save: "Save PDF", pages: (n: number) => `${n} pages` },
+    es: { save: "Guardar PDF", pages: (n: number) => `${n} páginas` },
+  });
+  ```
+
+  The shape comes from `en`; a missing, extra or mistyped Spanish string
+  fails typecheck. Client components read the page's strings with
+  `useMessages(messages)`; server components get `locale` as a prop.
+- **Spanish style:** neutral Latin American Spanish, "tú", sentence case.
+- **A tool's output can have its own language.** The CV Builder's CV
+  language is chosen separately from the interface: a Spanish speaker may
+  need an English CV.
+- **Canonical and `hreflang` URLs** need the site's address. On Vercel it
+  comes from the production domain automatically; elsewhere, build with
+  `SITE_URL=https://your.domain`.
+- **Adding a language:** add it to `LOCALES` in `src/i18n/locales.ts` with
+  its URL prefix, add a route group like `src/app/(es)/`, then let
+  TypeScript list every bundle that is missing it.
 
 ## Analytics
 

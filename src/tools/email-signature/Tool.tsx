@@ -2,6 +2,8 @@
 
 import { useId, useMemo, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
+import { useLocale, useMessages } from "@/i18n/LocaleProvider";
+import { messages } from "./messages";
 import {
   type BackdropMode,
   BARE_BACKDROPS,
@@ -14,7 +16,7 @@ import {
   DEFAULT_BACKGROUND,
   derivePalette,
   EMPTY_SIGNATURE,
-  EXAMPLE_SIGNATURE,
+  EXAMPLE_SIGNATURES,
   isBlank,
   MAX_LOGO_WIDTH,
   MIN_LOGO_WIDTH,
@@ -33,18 +35,19 @@ import {
 const PNG_SCALES = [1, 2, 3] as const;
 type PngScale = (typeof PNG_SCALES)[number];
 
-const BACKDROP_OPTIONS: { id: BackdropMode; label: string; hint: string }[] = [
-  {
-    id: "boxed",
-    label: "Coloured box",
-    hint: "A rounded card in your background colour.",
-  },
-  {
-    id: "bare",
-    label: "No background box",
-    hint: "Type and rule only, on the email's own background.",
-  },
+const BACKDROP_OPTIONS: {
+  id: BackdropMode;
+  label: "boxedLabel" | "bareLabel";
+  hint: "boxedHint" | "bareHint";
+}[] = [
+  { id: "boxed", label: "boxedLabel", hint: "boxedHint" },
+  { id: "bare", label: "bareLabel", hint: "bareHint" },
 ];
+
+const SURFACE_LABELS: Record<BareSurface, "surfaceLight" | "surfaceDark"> = {
+  light: "surfaceLight",
+  dark: "surfaceDark",
+};
 
 const BARE_SURFACES: BareSurface[] = ["light", "dark"];
 
@@ -93,6 +96,7 @@ function ColorField({
   value: string;
   onChange: (next: string) => void;
 }) {
+  const t = useMessages(messages);
   const normalized = normalizeHex(value);
 
   // Two controls share one caption, so this is a labelled group rather
@@ -106,7 +110,7 @@ function ColorField({
       <span className="flex items-center gap-2">
         <input
           type="color"
-          aria-label={`${label} picker`}
+          aria-label={t.colorPicker(label)}
           value={normalized ?? "#000000"}
           onChange={(event) => onChange(event.target.value)}
           className="h-9 w-12 shrink-0 cursor-pointer rounded-default border border-border bg-background p-1"
@@ -122,9 +126,7 @@ function ColorField({
         />
       </span>
       {normalized ? null : (
-        <span className="text-xs text-red-600 dark:text-red-400">
-          Not a hex colour — using the previous value.
-        </span>
+        <span className="text-xs text-red-600 dark:text-red-400">{t.notHex}</span>
       )}
     </div>
   );
@@ -142,6 +144,9 @@ function ColorField({
  * eslint.config.mjs's `no-restricted-imports` boundary.
  */
 export default function EmailSignatureTool() {
+  const locale = useLocale();
+  const t = useMessages(messages);
+  const example = EXAMPLE_SIGNATURES[locale];
   const [data, setData] = useState<SignatureData>(EMPTY_SIGNATURE);
   const [backgroundInput, setBackgroundInput] = useState(DEFAULT_BACKGROUND);
   const [accentInput, setAccentInput] = useState(DEFAULT_ACCENT);
@@ -167,7 +172,10 @@ export default function EmailSignatureTool() {
     [contrastAgainst, accentInput],
   );
 
-  const html = useMemo(() => buildSignatureHtml(data, palette, mode), [data, palette, mode]);
+  const html = useMemo(
+    () => buildSignatureHtml(data, palette, mode, locale),
+    [data, palette, mode, locale],
+  );
   const logoSrc = resolveLogoSrc(data);
   const usesInlineLogo = logoSrc !== null && logoSrc.startsWith("data:");
   const blank = isBlank(data);
@@ -205,7 +213,7 @@ export default function EmailSignatureTool() {
       setLogoFileName(file.name);
     };
     reader.onerror = () =>
-      setError("That file couldn't be read. Try a different image.", html);
+      setError(t.fileReadFailed, html);
     reader.readAsDataURL(file);
   }
 
@@ -225,9 +233,9 @@ export default function EmailSignatureTool() {
       } else {
         await navigator.clipboard.writeText(html);
       }
-      setStatus("Signature copied — paste it into your mail client's signature editor.", target);
+      setStatus(t.signatureCopied, target);
     } catch {
-      setError("Copying failed. Use “Copy HTML code” and paste it manually.", target);
+      setError(t.signatureCopyFailed, target);
     }
   }
 
@@ -235,9 +243,9 @@ export default function EmailSignatureTool() {
     const target = html;
     try {
       await navigator.clipboard.writeText(target);
-      setStatus("HTML code copied.", target);
+      setStatus(t.htmlCopied, target);
     } catch {
-      setError("Copying failed — your browser blocked clipboard access.", target);
+      setError(t.htmlCopyFailed, target);
     }
   }
 
@@ -246,10 +254,7 @@ export default function EmailSignatureTool() {
     try {
       const logo = logoSrc ? await loadLogoImage(logoSrc) : null;
       if (logoSrc && !logo) {
-        setError(
-          "The logo couldn't be loaded for the PNG. A hosted logo needs to allow cross-origin requests — upload the file instead.",
-          target,
-        );
+        setError(t.logoLoadFailed, target);
         return;
       }
       const blob = await renderSignatureBlob(
@@ -259,18 +264,19 @@ export default function EmailSignatureTool() {
         scale,
         transparentMargin,
         mode,
+        locale,
       );
       triggerDownload(blob, buildPngFileName(data.fullName));
-      setStatus(`PNG downloaded at ${scale}×.`, target);
+      setStatus(t.pngDownloaded(scale), target);
     } catch {
-      setError("Rendering the PNG failed. Try uploading the logo instead of linking it.", target);
+      setError(t.pngFailed, target);
     }
   }
 
   return (
     <div className="flex flex-col gap-8">
       <section className="flex flex-col gap-3">
-        <h2 className="text-sm font-semibold">Preview</h2>
+        <h2 className="text-sm font-semibold">{t.preview}</h2>
         <div
           className="overflow-x-auto rounded-default border border-border p-4"
           // In bare mode the signature has no card of its own, so the
@@ -291,15 +297,13 @@ export default function EmailSignatureTool() {
           */}
           {blank ? (
             <div className="flex min-h-40 flex-col items-center justify-center gap-3 rounded-default border border-dashed border-zinc-400/60 p-8 text-center">
-              <p className="text-sm text-zinc-500">
-                Your signature appears here as you fill in the form.
-              </p>
+              <p className="text-sm text-zinc-500">{t.blankPreview}</p>
               <button
                 type="button"
-                onClick={() => setData(EXAMPLE_SIGNATURE)}
+                onClick={() => setData(example)}
                 className="rounded-default bg-accent px-4 py-2 text-sm font-medium text-white transition hover:opacity-90"
               >
-                Load example
+                {t.loadExample}
               </button>
             </div>
           ) : (
@@ -315,7 +319,7 @@ export default function EmailSignatureTool() {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <fieldset className="flex flex-col gap-2">
             <legend className="pb-2 text-xs font-medium text-foreground/60">
-              Paste into your mail client
+              {t.pasteLegend}
             </legend>
             <div className="flex flex-wrap items-center gap-3">
               <button
@@ -324,7 +328,7 @@ export default function EmailSignatureTool() {
                 onClick={handleCopySignature}
                 className="rounded-default bg-accent px-4 py-2 text-sm font-medium text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
               >
-                Copy signature
+                {t.copySignature}
               </button>
               <button
                 type="button"
@@ -332,14 +336,14 @@ export default function EmailSignatureTool() {
                 onClick={handleCopyHtml}
                 className={SECONDARY_BUTTON_CLASS}
               >
-                Copy HTML code
+                {t.copyHtml}
               </button>
             </div>
           </fieldset>
 
           <fieldset className="flex flex-col gap-2">
             <legend className="pb-2 text-xs font-medium text-foreground/60">
-              Download as an image — these settings change the file, not the preview
+              {t.downloadLegend}
             </legend>
             <div className="flex flex-wrap items-center gap-3">
               <button
@@ -348,11 +352,11 @@ export default function EmailSignatureTool() {
                 onClick={handleDownloadPng}
                 className={SECONDARY_BUTTON_CLASS}
               >
-                Download PNG
+                {t.downloadPng}
               </button>
               <span className="flex items-center gap-2 text-xs text-foreground/60">
                 {PNG_SCALES.map((option) => (
-                  <label key={option} className="flex items-center gap-1" title={`${option * pngWidth}px wide`}>
+                  <label key={option} className="flex items-center gap-1" title={t.pngScaleWidth(option * pngWidth)}>
                     <input
                       type="radio"
                       name="signature-png-scale"
@@ -371,19 +375,17 @@ export default function EmailSignatureTool() {
                     checked={transparentMargin}
                     onChange={(event) => setTransparentMargin(event.target.checked)}
                   />
-                  Transparent edges
+                  {t.transparentEdges}
                 </label>
               ) : null}
             </div>
             <p className="text-xs text-foreground/50">
-              {scale}× exports at {scale * pngWidth}px wide. Set it to display at{" "}
-              {pngWidth}px in your mail client: shown any smaller, the text
-              shrinks with it.
+              {t.exportSize(scale, scale * pngWidth, pngWidth)}{" "}
               {mode === "boxed"
                 ? transparentMargin
-                  ? " The corners outside the rounded card stay transparent."
-                  : " The corners outside the rounded card are filled."
-                : " No background box, so the PNG is transparent."}
+                  ? t.cornersTransparent
+                  : t.cornersFilled
+                : t.bareTransparent}
             </p>
           </fieldset>
         </div>
@@ -393,7 +395,7 @@ export default function EmailSignatureTool() {
             onClick={() => setData(EMPTY_SIGNATURE)}
             className="self-start text-xs text-foreground/55 underline underline-offset-2 hover:text-foreground"
           >
-            Clear all fields
+            {t.clearAll}
           </button>
         )}
         {activeFeedback?.kind === "status" ? (
@@ -410,7 +412,7 @@ export default function EmailSignatureTool() {
 
       <section className="flex flex-col gap-5">
         <fieldset className="flex flex-col gap-2">
-          <legend className="pb-2 text-sm font-medium">Backdrop</legend>
+          <legend className="pb-2 text-sm font-medium">{t.backdrop}</legend>
           <div className="flex flex-wrap gap-3">
             {BACKDROP_OPTIONS.map((option) => (
               <label
@@ -426,8 +428,8 @@ export default function EmailSignatureTool() {
                   className="mt-1"
                 />
                 <span>
-                  {option.label}
-                  <span className="block text-xs text-foreground/55">{option.hint}</span>
+                  {t[option.label]}
+                  <span className="block text-xs text-foreground/55">{t[option.hint]}</span>
                 </span>
               </label>
             ))}
@@ -437,13 +439,13 @@ export default function EmailSignatureTool() {
         <div className="grid gap-5 sm:grid-cols-2">
           {mode === "boxed" ? (
             <ColorField
-              label="Background colour"
+              label={t.backgroundColor}
               value={backgroundInput}
               onChange={setBackgroundInput}
             />
           ) : (
             <fieldset className="flex flex-col gap-2">
-              <legend className="pb-1.5 text-sm font-medium">Sits on</legend>
+              <legend className="pb-1.5 text-sm font-medium">{t.sitsOn}</legend>
               <div className="flex flex-wrap gap-3">
                 {BARE_SURFACES.map((option) => (
                   <label key={option} className="flex items-center gap-1.5 text-sm capitalize">
@@ -454,77 +456,70 @@ export default function EmailSignatureTool() {
                       checked={bareSurface === option}
                       onChange={() => setBareSurface(option)}
                     />
-                    {option}
+                    {t[SURFACE_LABELS[option]]}
                   </label>
                 ))}
               </div>
-              <span className="text-xs text-foreground/55">
-                Never painted. It only tells the tool whether to use dark or
-                light text for the email body behind your signature.
-              </span>
+              <span className="text-xs text-foreground/55">{t.sitsOnHint}</span>
             </fieldset>
           )}
-          <ColorField label="Accent colour" value={accentInput} onChange={setAccentInput} />
+          <ColorField label={t.accentColor} value={accentInput} onChange={setAccentInput} />
         </div>
 
-        <p className="text-xs text-foreground/55">
-          Everything else — text, field labels, the divider glow and chip fills —
-          is derived from these, so the signature stays readable whichever
-          colours you pick.
-        </p>
+        <p className="text-xs text-foreground/55">{t.derivedNote}</p>
       </section>
 
       <section className="grid gap-5 sm:grid-cols-2">
-        <Field label="Full name">
+        <Field label={t.fullName}>
           <input
             type="text"
             value={data.fullName}
-            placeholder={EXAMPLE_SIGNATURE.fullName}
+            placeholder={example.fullName}
             onChange={(event) => update("fullName", event.target.value)}
             className={FIELD_CLASS}
           />
         </Field>
-        <Field label="Role" hint="Rendered in uppercase, in the accent colour.">
+        <Field label={t.role} hint={t.roleHint}>
           <input
             type="text"
             value={data.role}
-            placeholder={EXAMPLE_SIGNATURE.role}
+            placeholder={example.role}
             onChange={(event) => update("role", event.target.value)}
             className={FIELD_CLASS}
           />
         </Field>
-        <Field label="Phone">
+        <Field label={t.phone}>
           <input
             type="tel"
             value={data.phone}
-            placeholder={EXAMPLE_SIGNATURE.phone}
+            placeholder={example.phone}
             onChange={(event) => update("phone", event.target.value)}
             className={FIELD_CLASS}
           />
         </Field>
-        <Field label="Email" hint="Optional.">
+        <Field label={t.email} hint={t.optional}>
           <input
             type="email"
             value={data.email}
-            placeholder={EXAMPLE_SIGNATURE.email}
+            placeholder={example.email}
             onChange={(event) => update("email", event.target.value)}
             className={FIELD_CLASS}
           />
         </Field>
-        <Field label="Address" hint="One line per row.">
+        <Field label={t.address} hint={t.addressHint}>
           <textarea
             rows={2}
             value={data.address}
-            placeholder={EXAMPLE_SIGNATURE.address}
+            placeholder={example.address}
             onChange={(event) => update("address", event.target.value)}
             className={FIELD_CLASS}
           />
         </Field>
-        <Field label="Links" hint="One per line. Each becomes a chip.">
+        <Field label={t.links} hint={t.linksHint}>
           <textarea
             rows={3}
             value={data.links}
-            placeholder={EXAMPLE_SIGNATURE.links}
+            placeholder={example.links}
             onChange={(event) => update("links", event.target.value)}
             spellCheck={false}
             className={FIELD_CLASS}
@@ -533,27 +528,27 @@ export default function EmailSignatureTool() {
       </section>
 
       <section className="grid gap-5 sm:grid-cols-2">
-        <Field label="Company" hint="Used as the mark when no logo is set.">
+        <Field label={t.company} hint={t.companyHint}>
           <input
             type="text"
             value={data.company}
-            placeholder={EXAMPLE_SIGNATURE.company}
+            placeholder={example.company}
             onChange={(event) => update("company", event.target.value)}
             className={FIELD_CLASS}
           />
         </Field>
-        <Field label="Tagline" hint="Rendered in uppercase under the logo.">
+        <Field label={t.tagline} hint={t.taglineHint}>
           <input
             type="text"
             value={data.tagline}
-            placeholder={EXAMPLE_SIGNATURE.tagline}
+            placeholder={example.tagline}
             onChange={(event) => update("tagline", event.target.value)}
             className={FIELD_CLASS}
           />
         </Field>
 
         <div className="flex flex-col gap-1.5">
-          <span className="text-sm font-medium">Logo file</span>
+          <span className="text-sm font-medium">{t.logoFile}</span>
           <div className="flex flex-wrap items-center gap-3">
             <input
               ref={fileInputRef}
@@ -563,14 +558,14 @@ export default function EmailSignatureTool() {
               onChange={handleLogoChange}
               className="sr-only"
               tabIndex={-1}
-              aria-label="Choose logo file"
+              aria-label={t.chooseLogoFile}
             />
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
               className="rounded-default border border-border px-3 py-2 text-sm transition hover:border-accent"
             >
-              {data.logoDataUrl ? "Change logo" : "Choose logo"}
+              {data.logoDataUrl ? t.changeLogo : t.chooseLogo}
             </button>
             {data.logoDataUrl ? (
               <button
@@ -581,21 +576,19 @@ export default function EmailSignatureTool() {
                 }}
                 className="text-sm text-foreground/60 underline underline-offset-2"
               >
-                Remove
+                {t.removeLogo}
               </button>
             ) : null}
             {logoFileName ? (
               <span className="text-xs text-foreground/60">{logoFileName}</span>
             ) : null}
           </div>
-          <span className="text-xs text-foreground/55">
-            Required for the PNG export.
-          </span>
+          <span className="text-xs text-foreground/55">{t.logoFileHint}</span>
         </div>
 
         <Field
-          label="Hosted logo URL"
-          hint="Optional but recommended for the HTML export — see the note below."
+          label={t.logoUrl}
+          hint={t.logoUrlHint}
         >
           <input
             type="url"
@@ -608,11 +601,11 @@ export default function EmailSignatureTool() {
         </Field>
 
         <Field
-          label={`Logo width — ${clampLogoWidth(data.logoWidth)}px`}
+          label={t.logoWidth(clampLogoWidth(data.logoWidth))}
           hint={
             logoSrc && clampLogoWidth(data.logoWidth) > BRAND_COLUMN_WIDTH
-              ? `The signature has widened to ${pngWidth}px to fit the logo. The text stays the same size.`
-              : `Past ${BRAND_COLUMN_WIDTH}px the signature widens to fit the logo. The text stays the same size.`
+              ? t.logoWidened(pngWidth)
+              : t.logoWidensPast(BRAND_COLUMN_WIDTH)
           }
         >
           <input
@@ -628,26 +621,18 @@ export default function EmailSignatureTool() {
       </section>
 
       <section className="flex flex-col gap-2 rounded-default border border-border p-4 text-xs text-foreground/70">
-        <p className="font-medium text-foreground/85">What actually survives in each client</p>
+        <p className="font-medium text-foreground/85">{t.clientsHeading}</p>
         <p>
-          The HTML export uses tables and inline styles, which is as close to
-          universal as email gets. Outlook on Windows renders through Word: it
-          ignores <code>border-radius</code>, so the card and the chips come out
-          square there. Everywhere else — Gmail, Apple Mail, Outlook for Mac and
-          web — the rounded look holds.
+          {t.htmlNoteBefore}
+          <code>border-radius</code>
+          {t.htmlNoteAfter}
         </p>
-        <p>
-          The PNG is pixel-identical everywhere and adds the decorative glow the
-          HTML can&apos;t carry, but nothing inside it is clickable and clients
-          that block images by default will show a blank box instead of your
-          signature. Use it when the look matters more than the links.
-        </p>
+        <p>{t.pngNote}</p>
         {usesInlineLogo ? (
           <p className="text-amber-700 dark:text-amber-400">
-            Your logo is embedded in the HTML as a <code>data:</code> URL. Gmail
-            strips those, so recipients there will see a broken image. Host the
-            logo somewhere public and paste its URL above to fix that — the PNG
-            export is unaffected either way.
+            {t.inlineLogoBefore}
+            <code>data:</code>
+            {t.inlineLogoAfter}
           </p>
         ) : null}
       </section>
@@ -657,9 +642,7 @@ export default function EmailSignatureTool() {
         uploaded" is the site-wide promise; that reloading destroys work
         you have not downloaded is specific to this tool.
       */}
-      <p className="text-xs text-foreground/50">
-        Reloading the page clears the form with no way to recover it.
-      </p>
+      <p className="text-xs text-foreground/50">{t.reloadWarning}</p>
     </div>
   );
 }

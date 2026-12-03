@@ -127,8 +127,11 @@ function renderHeader(cv: CvDocument) {
 
 export const atsClassicTemplate: CvTemplate = {
   id: "ats-classic",
-  name: "ATS Classic",
-  description: "One clean column with no photo — the safest choice for applicant tracking systems.",
+  name: { en: "ATS Classic", es: "Clásico ATS" },
+  description: {
+    en: "One clean column with no photo — the safest choice for applicant tracking systems.",
+    es: "Una sola columna limpia, sin foto: la opción más segura para los sistemas de selección de personal (ATS).",
+  },
   supportsPhoto: false,
   margins: { top: 0.4, right: 0.45, bottom: 0.45, left: 0.45 },
   styles: CLASSIC_SECTION_STYLES + HEADER_STYLES,

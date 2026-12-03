@@ -131,29 +131,14 @@ export interface CvDocument {
 
 interface PresetCommon {
   id: PresetId;
+  /** Printed in the CV, so per CV language. Editor strings live in ./messages.ts. */
   titles: Record<CvLanguage, string>;
-  /** One line shown in the "Add section" dialog. */
-  blurb: string;
-}
-
-export interface EntryLabels {
-  title: string;
-  subtitle: string;
-  current: string;
-  /** Singular noun for the "Add …" button. */
-  noun: string;
-}
-
-export interface ItemLabels {
-  label: string;
-  detail: string;
-  noun: string;
 }
 
 export type Preset =
-  | (PresetCommon & { kind: "entries"; fields: EntryFields; labels: EntryLabels })
-  | (PresetCommon & { kind: "text"; placeholder: string })
-  | (PresetCommon & { kind: "items"; labels: ItemLabels });
+  | (PresetCommon & { kind: "entries"; fields: EntryFields })
+  | (PresetCommon & { kind: "text" })
+  | (PresetCommon & { kind: "items" });
 
 const ALL_FIELDS: EntryFields = { subtitle: true, location: true, dates: true, details: true };
 
@@ -162,83 +147,60 @@ export const PRESETS: Record<PresetId, Preset> = {
     id: "summary",
     kind: "text",
     titles: { en: "Profile", es: "Perfil profesional" },
-    blurb: "A short paragraph about who you are and what you're after.",
-    placeholder:
-      "Two or three sentences: your experience, strengths, and the kind of role you want.",
   },
   experience: {
     id: "experience",
     kind: "entries",
     titles: { en: "Professional experience", es: "Experiencia profesional" },
-    blurb: "Jobs, with dates and what you did in each.",
     fields: ALL_FIELDS,
-    labels: { title: "Company", subtitle: "Role", current: "I work here now", noun: "job" },
   },
   education: {
     id: "education",
     kind: "entries",
     titles: { en: "Education", es: "Formación" },
-    blurb: "Schools, degrees and programs.",
     fields: { subtitle: true, location: true, dates: true, details: false },
-    labels: { title: "School", subtitle: "Degree or program", current: "Still studying", noun: "school" },
   },
   projects: {
     id: "projects",
     kind: "entries",
     titles: { en: "Projects", es: "Proyectos" },
-    blurb: "Things you built or led, with a short description.",
     fields: { subtitle: true, location: false, dates: true, details: true },
-    labels: { title: "Project", subtitle: "Your role or tools used", current: "Ongoing", noun: "project" },
   },
   volunteering: {
     id: "volunteering",
     kind: "entries",
     titles: { en: "Volunteering", es: "Voluntariado" },
-    blurb: "Unpaid work, community roles and events you helped run.",
     fields: ALL_FIELDS,
-    labels: { title: "Organization", subtitle: "Role", current: "Ongoing", noun: "role" },
   },
   certifications: {
     id: "certifications",
     kind: "text",
     titles: { en: "Certifications", es: "Certificaciones" },
-    blurb: "Courses, certificates and licenses, one per line.",
-    placeholder: "- Food Handler Certificate — City Health Department (05/2024)\n- Excel for Business, online course (2023)",
   },
   skills: {
     id: "skills",
     kind: "text",
     titles: { en: "Skills", es: "Habilidades" },
-    blurb: "What you're good at, one group per line.",
-    placeholder: "- Teamwork, problem solving, punctuality\n- Excel, Word, PowerPoint",
   },
   awards: {
     id: "awards",
     kind: "text",
     titles: { en: "Awards", es: "Reconocimientos" },
-    blurb: "Prizes, honors and recognitions.",
-    placeholder: "- Employee of the Month — March 2025",
   },
   languages: {
     id: "languages",
     kind: "items",
     titles: { en: "Languages", es: "Idiomas" },
-    blurb: "Languages you speak and how well.",
-    labels: { label: "Language", detail: "Level", noun: "language" },
   },
   references: {
     id: "references",
     kind: "items",
     titles: { en: "References", es: "Referencias" },
-    blurb: "People who can vouch for you, with their contact details.",
-    labels: { label: "Name and company", detail: "Role and contact, one per line", noun: "reference" },
   },
   interests: {
     id: "interests",
     kind: "text",
     titles: { en: "Interests", es: "Intereses" },
-    blurb: "Hobbies and interests, if they help tell your story.",
-    placeholder: "Cycling, photography, community radio.",
   },
 };
 
@@ -256,37 +218,6 @@ export const PRESET_ORDER: readonly PresetId[] = [
   "references",
   "interests",
 ];
-
-/** Labels for custom sections, which have no preset to borrow them from. */
-export const CUSTOM_ENTRY_LABELS: EntryLabels = {
-  title: "Title",
-  subtitle: "Subtitle",
-  current: "Ongoing",
-  noun: "entry",
-};
-
-export const CUSTOM_ITEM_LABELS: ItemLabels = {
-  label: "Name",
-  detail: "Details",
-  noun: "item",
-};
-
-export const CUSTOM_TEXT_PLACEHOLDER = "- One point per line\n- Or write a paragraph";
-
-export function entryLabels(section: EntriesSection): EntryLabels {
-  const preset = section.preset ? PRESETS[section.preset] : null;
-  return preset?.kind === "entries" ? preset.labels : CUSTOM_ENTRY_LABELS;
-}
-
-export function itemLabels(section: ItemsSection): ItemLabels {
-  const preset = section.preset ? PRESETS[section.preset] : null;
-  return preset?.kind === "items" ? preset.labels : CUSTOM_ITEM_LABELS;
-}
-
-export function textPlaceholder(section: TextSection): string {
-  const preset = section.preset ? PRESETS[section.preset] : null;
-  return preset?.kind === "text" ? preset.placeholder : CUSTOM_TEXT_PLACEHOLDER;
-}
 
 const UNTITLED: Record<CvLanguage, string> = { en: "Section", es: "Sección" };
 

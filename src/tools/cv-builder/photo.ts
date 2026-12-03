@@ -11,7 +11,15 @@ const ACCEPTED = /^image\/(?:jpeg|png|webp|gif|avif|bmp)$/;
 
 export const PHOTO_ACCEPT = "image/jpeg,image/png,image/webp,image/gif,image/avif,image/bmp";
 
-export class PhotoError extends Error {}
+export type PhotoErrorCode = "type" | "size" | "unreadable" | "process";
+
+/** A photo the tool can't use. The editor words the message per locale from `code`. */
+export class PhotoError extends Error {
+  constructor(readonly code: PhotoErrorCode) {
+    super(`Photo rejected: ${code}`);
+    this.name = "PhotoError";
+  }
+}
 
 /**
  * Where a square crop of a w×h image starts. Portrait photos are biased
@@ -29,10 +37,10 @@ export function squareCrop(width: number, height: number) {
 
 export async function readPhoto(file: File): Promise<string> {
   if (!ACCEPTED.test(file.type)) {
-    throw new PhotoError("That file type isn't supported. Use a JPG, PNG or WebP image.");
+    throw new PhotoError("type");
   }
   if (file.size > MAX_INPUT_BYTES) {
-    throw new PhotoError("That image is larger than 20 MB. Try a smaller one.");
+    throw new PhotoError("size");
   }
 
   let bitmap: ImageBitmap;
@@ -40,7 +48,7 @@ export async function readPhoto(file: File): Promise<string> {
     // Honours EXIF orientation, so phone photos come out upright.
     bitmap = await createImageBitmap(file);
   } catch {
-    throw new PhotoError("That image couldn't be read. Try a different file.");
+    throw new PhotoError("unreadable");
   }
 
   try {
@@ -50,7 +58,7 @@ export async function readPhoto(file: File): Promise<string> {
     canvas.width = size;
     canvas.height = size;
     const context = canvas.getContext("2d");
-    if (!context) throw new PhotoError("Your browser couldn't process the image.");
+    if (!context) throw new PhotoError("process");
 
     // JPEG has no alpha: paint white first so transparent PNGs don't go black.
     context.fillStyle = "#ffffff";

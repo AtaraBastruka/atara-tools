@@ -25,7 +25,12 @@ const {
 
 function makeEntry(slug: string, category: "content" | "image" | "security"): ToolEntry {
   return {
-    manifest: { slug, title: slug, description: `${slug} description`, category },
+    manifest: {
+      slug,
+      title: { en: slug, es: slug },
+      description: { en: `${slug} description`, es: `${slug} descripción` },
+      category,
+    },
     load: () => Promise.resolve({ default: () => null }),
   };
 }

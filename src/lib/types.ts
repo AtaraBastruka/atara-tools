@@ -1,11 +1,15 @@
 import type { ComponentType } from "react";
+import type { Localized } from "@/i18n/locales";
 
 export type ToolCategory = "content" | "image" | "security";
 
 export interface ToolManifest {
+  /** Stays the same in every locale: it is the tool's URL segment. */
   slug: string;
-  title: string;
-  description: string;
+  /** Shown in the catalog, the tool's heading and its page title. */
+  title: Localized<string>;
+  /** One or two sentences, shown under the title and as the page description. */
+  description: Localized<string>;
   category: ToolCategory;
   /**
    * Content width inside ToolShell. "default" is a reading-width column;
@@ -27,6 +31,6 @@ export interface ToolEntry {
 
 export interface CategoryGroup {
   category: ToolCategory;
-  label: string;
+  label: Localized<string>;
   tools: ToolEntry[];
 }

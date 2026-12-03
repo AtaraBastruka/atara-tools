@@ -1,0 +1,46 @@
+import { defineMessages } from "@/i18n/locales";
+
+export const passwordGeneratorMessages = defineMessages({
+  en: {
+    recentsButton: (count: number) => (count > 0 ? `Recents (${count})` : "Recents"),
+    length: (length: number) => `Length: ${length}`,
+    characters: "Characters",
+    charsetUpper: "Uppercase (A-Z)",
+    charsetLower: "Lowercase (a-z)",
+    charsetDigits: "Digits (0-9)",
+    charsetSymbols: "Symbols (!@#$...)",
+    noCharset: "Select at least one character type to generate a password.",
+    generate: "Generate",
+    result: "Result",
+    resultPlaceholder: "Click Generate to create a password",
+    copy: "Copy",
+    copied: "Copied",
+    note: "This only generates a value — it never encrypts, hashes, or transforms anything you type, because there's nothing to type. It isn't a password vault, so copy your result somewhere safe once you're happy with it.",
+    recentsTitle: "Recents",
+    recentsEmpty: "Nothing generated yet.",
+    clearAll: "Clear all",
+    recentsNote:
+      "These are the actual values you've generated recently, kept only in this browser's local storage. This isn't a password vault: it isn't encrypted, isn't backed up, and disappears the moment you clear it above or clear this site's data in your browser.",
+  },
+  es: {
+    recentsButton: (count: number) => (count > 0 ? `Recientes (${count})` : "Recientes"),
+    length: (length: number) => `Longitud: ${length}`,
+    characters: "Caracteres",
+    charsetUpper: "Mayúsculas (A-Z)",
+    charsetLower: "Minúsculas (a-z)",
+    charsetDigits: "Números (0-9)",
+    charsetSymbols: "Símbolos (!@#$...)",
+    noCharset: "Elige al menos un tipo de carácter para generar una contraseña.",
+    generate: "Generar",
+    result: "Resultado",
+    resultPlaceholder: "Haz clic en Generar para crear una contraseña",
+    copy: "Copiar",
+    copied: "Copiado",
+    note: "Esta herramienta solo genera un valor: nunca cifra, procesa ni transforma lo que escribes, porque no hay nada que escribir. No es un gestor de contraseñas, así que guarda el resultado en un lugar seguro cuando estés conforme.",
+    recentsTitle: "Recientes",
+    recentsEmpty: "Todavía no has generado nada.",
+    clearAll: "Borrar todo",
+    recentsNote:
+      "Estos son los valores reales que generaste hace poco, guardados solo en el almacenamiento local de este navegador. No es un gestor de contraseñas: no está cifrado, no tiene copia de seguridad y desaparece en cuanto lo borras arriba o eliminas los datos de este sitio en tu navegador.",
+  },
+});

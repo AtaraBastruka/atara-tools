@@ -1,6 +1,13 @@
 "use client";
 
 import { useEffect, useId, useRef } from "react";
+import { useMessages } from "@/i18n/LocaleProvider";
+import { defineMessages } from "@/i18n/locales";
+
+const messages = defineMessages({
+  en: { close: "Close", closeLabel: "Close dialog" },
+  es: { close: "Cerrar", closeLabel: "Cerrar el diálogo" },
+});
 
 /**
  * Minimal accessible modal dialog primitive: `role="dialog"` + `aria-modal`,
@@ -31,6 +38,7 @@ export function Dialog({
   size?: keyof typeof SIZE_CLASS;
   children: React.ReactNode;
 }) {
+  const t = useMessages(messages);
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   const previouslyFocused = useRef<HTMLElement | null>(null);
@@ -82,10 +90,10 @@ export function Dialog({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close dialog"
+            aria-label={t.closeLabel}
             className="rounded-default border border-border px-2 py-1 text-sm transition hover:bg-foreground/5"
           >
-            Close
+            {t.close}
           </button>
         </div>
         {children}

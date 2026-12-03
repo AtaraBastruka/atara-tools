@@ -1,12 +1,16 @@
 /**
- * Words the CV itself prints, per CV language. The editor UI is English
- * like the rest of the catalog; only the document follows the CV language.
+ * Words the CV itself prints, per CV language: month abbreviations and
+ * "Present". The CV's language is its own setting, separate from the
+ * editor's language (the page's locale, see ./messages.ts): someone using
+ * the Spanish editor can still write an English CV. A brand-new CV starts
+ * in the editor's language (see cvLanguageFor).
  *
  * Month names are spelled out here rather than taken from
  * Intl.DateTimeFormat: ICU versions disagree on abbreviations ("abr" vs
  * "abr.", "sept" vs "sep"), and a CV should read the same on every machine.
  */
 
+import type { Locale } from "@/i18n/locales";
 import type { CvLanguage, Entry, YearMonth } from "./model";
 
 export const CV_LANGUAGES: ReadonlyArray<{ id: CvLanguage; label: string }> = [
@@ -19,23 +23,16 @@ const MONTHS: Record<CvLanguage, readonly string[]> = {
   es: ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"],
 };
 
-/** Full month names for the editor's month picker (English UI). */
-export const MONTH_OPTIONS: ReadonlyArray<{ value: number; label: string }> = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-].map((label, index) => ({ value: index + 1, label }));
-
 const PRESENT: Record<CvLanguage, string> = { en: "Present", es: "Presente" };
+
+/**
+ * The CV language matching an editor locale, for a brand-new CV and for
+ * dates shown inside the editor. Falls back to English for a locale the CV
+ * can't be printed in yet.
+ */
+export function cvLanguageFor(locale: Locale): CvLanguage {
+  return CV_LANGUAGES.find((option) => option.id === locale)?.id ?? "en";
+}
 
 export function isCompleteYear(year: string): boolean {
   return /^\d{4}$/.test(year);

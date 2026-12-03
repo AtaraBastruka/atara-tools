@@ -1,6 +1,8 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { useMessages } from "@/i18n/LocaleProvider";
+import { shellMessages } from "./messages";
 
 type Theme = "light" | "dark";
 
@@ -53,15 +55,16 @@ function setTheme(theme: Theme) {
  */
 export function ThemeToggle() {
   const theme = useSyncExternalStore(subscribe, readTheme, getServerTheme);
+  const t = useMessages(shellMessages);
 
   return (
     <button
       type="button"
       onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-      aria-label="Toggle color theme"
-      className="rounded-default border border-border px-3 py-1.5 text-sm transition hover:bg-foreground/5"
+      aria-label={t.themeToggle}
+      className="rounded-default border border-border px-3 py-1.5 text-sm transition hover:bg-foreground/5 pointer-coarse:min-h-11"
     >
-      {theme === "dark" ? "Dark" : "Light"}
+      {theme === "dark" ? t.themeDark : t.themeLight}
     </button>
   );
 }

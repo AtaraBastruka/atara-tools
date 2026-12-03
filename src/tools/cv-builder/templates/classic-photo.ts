@@ -53,8 +53,11 @@ function renderHeader(cv: CvDocument) {
 
 export const classicPhotoTemplate: CvTemplate = {
   id: "classic-photo",
-  name: "Classic with photo",
-  description: "The classic layout with a round photo beside your name.",
+  name: { en: "Classic with photo", es: "Clásico con foto" },
+  description: {
+    en: "The classic layout with a round photo beside your name.",
+    es: "El diseño clásico con una foto redonda junto a tu nombre.",
+  },
   supportsPhoto: true,
   margins: { top: 0.45, right: 0.45, bottom: 0.45, left: 0.45 },
   styles: CLASSIC_SECTION_STYLES + HEADER_STYLES,

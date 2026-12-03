@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
+import { useLocale, useMessages } from "@/i18n/LocaleProvider";
 import {
   buildPdfFileName,
   buildPrintDocument,
@@ -14,12 +15,12 @@ import {
 import { EXAMPLE_MARKDOWN } from "./example";
 import { loadMathStyles } from "./math-assets";
 import { renderMarkdown } from "./markdown";
+import { mdToPdfMessages } from "./messages";
 import { printDocument } from "./print";
 
-const TYPEFACES: ReadonlyArray<{ id: Typeface; label: string }> = [
-  { id: "sans", label: "Sans" },
-  { id: "serif", label: "Serif" },
-];
+const TYPEFACES: ReadonlyArray<Typeface> = ["sans", "serif"];
+
+type ErrorKey = "readError" | "mathError" | "printError";
 
 /**
  * Markdown → PDF. The Markdown is parsed to HTML in ./markdown.ts, styled
@@ -36,10 +37,13 @@ export default function MdToPdfTool() {
   const [pageSize, setPageSize] = useState<PageSize>("a4");
   const [margin, setMargin] = useState<MarginSize>("normal");
   const [typeface, setTypeface] = useState<Typeface>("sans");
-  const [error, setError] = useState<string | null>(null);
+  // A message key rather than text, so an error already on screen follows the locale.
+  const [error, setError] = useState<ErrorKey | null>(null);
   const [mathStyles, setMathStyles] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const sourceId = useId();
+  const locale = useLocale();
+  const t = useMessages(mdToPdfMessages);
 
   const document_ = useMemo(() => renderMarkdown(source), [source]);
   const isBlank = source.trim().length === 0;
@@ -47,7 +51,7 @@ export default function MdToPdfTool() {
   // The document title, and so the browser's suggested filename, comes from
   // the first `# heading`, then the uploaded file's name, then a fallback.
   const title =
-    document_.title ?? (fileName ? fileName.replace(/\.(md|markdown|txt)$/i, "") : "Document");
+    document_.title ?? (fileName ? fileName.replace(/\.(md|markdown|txt)$/i, "") : t.untitled);
 
   // KaTeX's stylesheet is only fetched once a document actually has math.
   const needsMath = document_.hasMath;
@@ -59,7 +63,7 @@ export default function MdToPdfTool() {
         if (current) setMathStyles(css);
       })
       .catch(() => {
-        if (current) setError("The math fonts couldn't be loaded, so equations may look wrong.");
+        if (current) setError("mathError");
       });
     return () => {
       current = false;
@@ -79,9 +83,10 @@ export default function MdToPdfTool() {
         margin,
         typeface,
         preview: true,
+        lang: locale,
         mathStyles: needsMath ? (mathStyles ?? "") : "",
       }),
-    [document_.html, title, pageSize, margin, typeface, needsMath, mathStyles],
+    [document_.html, title, pageSize, margin, typeface, locale, needsMath, mathStyles],
   );
 
   async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
@@ -95,7 +100,7 @@ export default function MdToPdfTool() {
       setSource(text);
       setFileName(file.name);
     } catch {
-      setError("That file couldn't be read. Try a different one.");
+      setError("readError");
     }
   }
 
@@ -110,11 +115,12 @@ export default function MdToPdfTool() {
           pageSize,
           margin,
           typeface,
+          lang: locale,
           mathStyles: needsMath ? (mathStyles ?? (await loadMathStyles())) : "",
         }),
       );
     } catch {
-      setError("Opening the print dialog failed. Check that pop-ups aren't blocked.");
+      setError("printError");
     }
   }
 
@@ -123,7 +129,7 @@ export default function MdToPdfTool() {
       <section className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <label htmlFor={sourceId} className="text-sm font-medium">
-            Markdown
+            {t.markdown}
           </label>
           <div className="flex flex-wrap items-center gap-3">
             <input
@@ -133,25 +139,25 @@ export default function MdToPdfTool() {
               onChange={handleFileChange}
               className="sr-only"
               tabIndex={-1}
-              aria-label="Choose Markdown file"
+              aria-label={t.chooseFileLabel}
             />
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
               className="rounded-default border border-border px-3 py-1.5 text-sm transition hover:bg-foreground/5"
             >
-              Open .md file
+              {t.openFile}
             </button>
             {isBlank ? (
               <button
                 type="button"
                 onClick={() => {
-                  setSource(EXAMPLE_MARKDOWN);
+                  setSource(EXAMPLE_MARKDOWN[locale]);
                   setFileName(null);
                 }}
                 className="rounded-default border border-border px-3 py-1.5 text-sm transition hover:bg-foreground/5"
               >
-                Load example
+                {t.loadExample}
               </button>
             ) : (
               <button
@@ -162,7 +168,7 @@ export default function MdToPdfTool() {
                 }}
                 className="rounded-default border border-border px-3 py-1.5 text-sm transition hover:bg-foreground/5"
               >
-                Clear
+                {t.clear}
               </button>
             )}
           </div>
@@ -176,30 +182,28 @@ export default function MdToPdfTool() {
           }}
           spellCheck={false}
           rows={12}
-          placeholder={"# Your document\n\nWrite Markdown here, or open a .md file above."}
+          placeholder={t.placeholder}
           className="w-full resize-y rounded-default border border-border bg-transparent p-3 font-mono text-sm leading-relaxed outline-none focus:border-accent"
         />
         {fileName ? (
-          <span className="text-xs text-foreground/60">Loaded {fileName}</span>
+          <span className="text-xs text-foreground/60">{t.loaded(fileName)}</span>
         ) : null}
       </section>
 
       {error ? (
         <p role="alert" className="text-sm text-red-600 dark:text-red-400">
-          {error}
+          {t[error]}
         </p>
       ) : null}
 
       <section className="flex flex-col gap-2">
-        <h2 className="text-sm font-medium">Preview</h2>
+        <h2 className="text-sm font-medium">{t.preview}</h2>
         <div className="rounded-default border border-border bg-zinc-100 p-4 dark:bg-zinc-800">
           {isBlank ? (
-            <p className="py-12 text-center text-sm text-foreground/50">
-              Your document appears here as you type.
-            </p>
+            <p className="py-12 text-center text-sm text-foreground/50">{t.previewEmpty}</p>
           ) : (
             <iframe
-              title="PDF preview"
+              title={t.previewTitle}
               srcDoc={previewDocument}
               // sandbox with neither allow-scripts nor allow-same-origin:
               // the preview only ever needs to lay out static markup, and
@@ -214,7 +218,7 @@ export default function MdToPdfTool() {
 
       <div className="flex flex-wrap items-start gap-x-8 gap-y-4">
         <fieldset className="flex flex-col gap-2">
-          <legend className="text-sm font-medium">Page size</legend>
+          <legend className="text-sm font-medium">{t.pageSize}</legend>
           <div className="flex flex-wrap gap-3">
             {PAGE_SIZES.map((option) => (
               <label key={option.id} className="flex items-center gap-1.5 text-sm">
@@ -224,14 +228,14 @@ export default function MdToPdfTool() {
                   checked={pageSize === option.id}
                   onChange={() => setPageSize(option.id)}
                 />
-                {option.label}
+                {t.pageSizes[option.id]}
               </label>
             ))}
           </div>
         </fieldset>
 
         <fieldset className="flex flex-col gap-2">
-          <legend className="text-sm font-medium">Margins</legend>
+          <legend className="text-sm font-medium">{t.margins}</legend>
           <div className="flex flex-wrap gap-3">
             {MARGIN_SIZES.map((option) => (
               <label key={option.id} className="flex items-center gap-1.5 text-sm">
@@ -241,24 +245,24 @@ export default function MdToPdfTool() {
                   checked={margin === option.id}
                   onChange={() => setMargin(option.id)}
                 />
-                {option.label}
+                {t.marginSizes[option.id]}
               </label>
             ))}
           </div>
         </fieldset>
 
         <fieldset className="flex flex-col gap-2">
-          <legend className="text-sm font-medium">Typeface</legend>
+          <legend className="text-sm font-medium">{t.typeface}</legend>
           <div className="flex flex-wrap gap-3">
             {TYPEFACES.map((option) => (
-              <label key={option.id} className="flex items-center gap-1.5 text-sm">
+              <label key={option} className="flex items-center gap-1.5 text-sm">
                 <input
                   type="radio"
                   name="md-typeface"
-                  checked={typeface === option.id}
-                  onChange={() => setTypeface(option.id)}
+                  checked={typeface === option}
+                  onChange={() => setTypeface(option)}
                 />
-                {option.label}
+                {t.typefaces[option]}
               </label>
             ))}
           </div>
@@ -273,25 +277,17 @@ export default function MdToPdfTool() {
             disabled={isBlank}
             className="rounded-default bg-accent px-4 py-2 text-sm font-medium text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            Save as PDF
+            {t.save}
           </button>
           <span className="text-xs text-foreground/60">
-            Opens your browser&apos;s print dialog — choose{" "}
-            <strong className="font-medium">Save as PDF</strong> as the destination.
+            {t.printHintBefore}{" "}
+            <strong className="font-medium">{t.printDestination}</strong> {t.printHintAfter}
           </span>
         </div>
-        <p className="text-xs text-foreground/50">
-          Text in the PDF stays real text: selectable, searchable and
-          copyable. Page numbers come from the print dialog&apos;s own
-          headers-and-footers option, not from this tool.
-        </p>
+        <p className="text-xs text-foreground/50">{t.textNote}</p>
       </div>
 
-      <p className="text-xs text-foreground/50">
-        Inline HTML in the Markdown is shown as text rather than rendered, so
-        a document from an untrusted source can&apos;t run scripts here.
-        Reloading the page clears the editor with no way to recover it.
-      </p>
+      <p className="text-xs text-foreground/50">{t.safetyNote}</p>
     </div>
   );
 }

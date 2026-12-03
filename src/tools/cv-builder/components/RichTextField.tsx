@@ -2,7 +2,9 @@
 
 import { memo, useId, useRef } from "react";
 import type { KeyboardEvent } from "react";
+import { useMessages } from "@/i18n/LocaleProvider";
 import { continueListEdit, linkEdit, toggleBulletsEdit, wrapEdit, type TextEdit } from "../editing";
+import { cvMessages } from "../messages";
 import { BoldIcon, ItalicIcon, LinkIcon, ListIcon } from "./ui";
 
 /**
@@ -58,6 +60,7 @@ export const RichTextField = memo(function RichTextField({
   minRows?: number;
   autoFocus?: boolean;
 }) {
+  const t = useMessages(cvMessages).richText;
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const id = useId();
   const hintId = `${id}-hint`;
@@ -69,10 +72,12 @@ export const RichTextField = memo(function RichTextField({
     if (edit) applyEdit(textarea, edit, onChange);
   }
 
-  const bold = () => run((t) => wrapEdit(t.value, t.selectionStart, t.selectionEnd, "**", "bold text"));
-  const italic = () => run((t) => wrapEdit(t.value, t.selectionStart, t.selectionEnd, "*", "italic text"));
-  const bullets = () => run((t) => toggleBulletsEdit(t.value, t.selectionStart, t.selectionEnd));
-  const link = () => run((t) => linkEdit(t.value, t.selectionStart, t.selectionEnd));
+  // The placeholder text a button inserts when nothing is selected is typed
+  // into the field for the user to overwrite, so it follows the editor's language.
+  const bold = () => run((area) => wrapEdit(area.value, area.selectionStart, area.selectionEnd, "**", t.boldText));
+  const italic = () => run((area) => wrapEdit(area.value, area.selectionStart, area.selectionEnd, "*", t.italicText));
+  const bullets = () => run((area) => toggleBulletsEdit(area.value, area.selectionStart, area.selectionEnd));
+  const link = () => run((area) => linkEdit(area.value, area.selectionStart, area.selectionEnd, t.linkText));
 
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (event.nativeEvent.isComposing) return;
@@ -107,21 +112,21 @@ export const RichTextField = memo(function RichTextField({
       <div className="overflow-hidden rounded-default border border-border transition focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/25">
         <div
           role="toolbar"
-          aria-label={`${label} formatting`}
+          aria-label={t.toolbar(label)}
           aria-controls={id}
           className="flex items-center gap-0.5 border-b border-border bg-foreground/[0.03] px-1 py-1"
         >
           {/* onMouseDown preventDefault keeps the textarea's selection while clicking. */}
-          <button type="button" className={toolButton} onMouseDown={(e) => e.preventDefault()} onClick={bold} aria-label={`Bold (${MOD}B)`} title={`Bold (${MOD}B)`}>
+          <button type="button" className={toolButton} onMouseDown={(e) => e.preventDefault()} onClick={bold} aria-label={t.bold(MOD)} title={t.bold(MOD)}>
             <BoldIcon />
           </button>
-          <button type="button" className={toolButton} onMouseDown={(e) => e.preventDefault()} onClick={italic} aria-label={`Italic (${MOD}I)`} title={`Italic (${MOD}I)`}>
+          <button type="button" className={toolButton} onMouseDown={(e) => e.preventDefault()} onClick={italic} aria-label={t.italic(MOD)} title={t.italic(MOD)}>
             <ItalicIcon />
           </button>
-          <button type="button" className={toolButton} onMouseDown={(e) => e.preventDefault()} onClick={bullets} aria-label="Bulleted list" title="Bulleted list">
+          <button type="button" className={toolButton} onMouseDown={(e) => e.preventDefault()} onClick={bullets} aria-label={t.bullets} title={t.bullets}>
             <ListIcon />
           </button>
-          <button type="button" className={toolButton} onMouseDown={(e) => e.preventDefault()} onClick={link} aria-label="Link" title="Link">
+          <button type="button" className={toolButton} onMouseDown={(e) => e.preventDefault()} onClick={link} aria-label={t.link} title={t.link}>
             <LinkIcon />
           </button>
         </div>
@@ -140,8 +145,8 @@ export const RichTextField = memo(function RichTextField({
         />
       </div>
       <p id={hintId} className="text-xs text-foreground/60">
-        Start a line with <code className="font-mono">-</code> for a bullet · <code className="font-mono">**bold**</code> ·{" "}
-        <code className="font-mono">*italic*</code>
+        {t.hintBulletBefore} <code className="font-mono">-</code> {t.hintBulletAfter} ·{" "}
+        <code className="font-mono">{t.hintBold}</code> · <code className="font-mono">{t.hintItalic}</code>
       </p>
     </div>
   );

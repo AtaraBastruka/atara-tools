@@ -2,6 +2,8 @@
 
 import { memo, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
+import { useMessages } from "@/i18n/LocaleProvider";
+import { cvMessages, type FieldText } from "../messages";
 import type { PersonalInfo } from "../model";
 import { PHOTO_ACCEPT, PhotoError, readPhoto } from "../photo";
 import { Disclosure } from "./Disclosure";
@@ -10,28 +12,21 @@ import { BUTTON_CLASS, Field, INPUT_CLASS } from "./ui";
 
 export const PERSONAL_CARD_ID = "personal";
 
+/** Input behaviour per field. Labels, hints and placeholders come from ../messages.ts. */
 const TEXT_FIELDS: ReadonlyArray<{
   key: Exclude<keyof PersonalInfo, "photo">;
-  label: string;
-  hint?: string;
-  placeholder?: string;
   type?: string;
   inputMode?: "email" | "tel" | "url" | "text";
   autoComplete?: string;
   wide?: boolean;
 }> = [
-  { key: "fullName", label: "Full name", autoComplete: "name", wide: true },
-  {
-    key: "headline",
-    label: "Headline",
-    hint: "Optional — the role you're after, e.g. “Warehouse supervisor”. Leave empty to skip.",
-    wide: true,
-  },
-  { key: "email", label: "Email", type: "email", inputMode: "email", autoComplete: "email" },
-  { key: "phone", label: "Phone", type: "tel", inputMode: "tel", autoComplete: "tel" },
-  { key: "location", label: "Location", hint: "City and country is enough.", autoComplete: "address-level2" },
-  { key: "linkedin", label: "LinkedIn", inputMode: "url", placeholder: "linkedin.com/in/your-name" },
-  { key: "website", label: "Website or portfolio", inputMode: "url", placeholder: "Optional", wide: true },
+  { key: "fullName", autoComplete: "name", wide: true },
+  { key: "headline", wide: true },
+  { key: "email", type: "email", inputMode: "email", autoComplete: "email" },
+  { key: "phone", type: "tel", inputMode: "tel", autoComplete: "tel" },
+  { key: "location", autoComplete: "address-level2" },
+  { key: "linkedin", inputMode: "url" },
+  { key: "website", inputMode: "url", wide: true },
 ];
 
 /**
@@ -42,6 +37,7 @@ const TEXT_FIELDS: ReadonlyArray<{
  * switching back to a photo design brings it back.
  */
 function PhotoField({ photo }: { photo: string | null }) {
+  const t = useMessages(cvMessages).personal.photo;
   const { dispatch } = useEditorActions();
   const inputRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
@@ -56,7 +52,7 @@ function PhotoField({ photo }: { photo: string | null }) {
     try {
       dispatch({ type: "personal", patch: { photo: await readPhoto(file) } });
     } catch (caught) {
-      setError(caught instanceof PhotoError ? caught.message : "That image couldn't be used. Try a different file.");
+      setError(caught instanceof PhotoError ? t.errors[caught.code] : t.errors.unknown);
     } finally {
       setBusy(false);
     }
@@ -68,7 +64,7 @@ function PhotoField({ photo }: { photo: string | null }) {
         {photo ? (
           // A local data URL thumbnail — next/image adds nothing for it.
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={photo} alt="Your CV photo" className="size-full object-cover" />
+          <img src={photo} alt={t.alt} className="size-full object-cover" />
         ) : (
           <svg viewBox="0 0 24 24" className="size-8" fill="currentColor" aria-hidden="true">
             <circle cx="12" cy="8.5" r="4" />
@@ -78,8 +74,8 @@ function PhotoField({ photo }: { photo: string | null }) {
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <div>
-          <p className="text-sm font-medium">Photo</p>
-          <p className="text-xs text-foreground/60">Optional. Cropped to a square on this device — never uploaded.</p>
+          <p className="text-sm font-medium">{t.label}</p>
+          <p className="text-xs text-foreground/60">{t.hint}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <input
@@ -89,14 +85,14 @@ function PhotoField({ photo }: { photo: string | null }) {
             onChange={handleFile}
             className="sr-only"
             tabIndex={-1}
-            aria-label="Choose a photo"
+            aria-label={t.choose}
           />
           <button type="button" className={BUTTON_CLASS} onClick={() => inputRef.current?.click()} disabled={busy}>
-            {busy ? "Processing…" : photo ? "Change photo" : "Add photo"}
+            {busy ? t.processing : photo ? t.change : t.add}
           </button>
           {photo ? (
             <button type="button" className={BUTTON_CLASS} onClick={() => dispatch({ type: "personal", patch: { photo: null } })}>
-              Remove
+              {t.remove}
             </button>
           ) : null}
         </div>
@@ -120,6 +116,7 @@ export const PersonalEditor = memo(function PersonalEditor({
   /** Whether the chosen design has a place for a photo. */
   supportsPhoto: boolean;
 }) {
+  const t = useMessages(cvMessages).personal;
   const { dispatch, toggle } = useEditorActions();
   const contact = [personal.email, personal.phone, personal.location].filter((value) => value.trim()).join(" · ");
 
@@ -128,31 +125,34 @@ export const PersonalEditor = memo(function PersonalEditor({
       <Disclosure
         id={PERSONAL_CARD_ID}
         level={2}
-        title="Personal details"
+        title={t.title}
         summary={
           personal.fullName.trim()
             ? [personal.fullName.trim(), contact].filter(Boolean).join(" · ")
             : supportsPhoto
-              ? "Name, contact details and photo"
-              : "Name and contact details"
+              ? t.summaryWithPhoto
+              : t.summary
         }
         expanded={expanded}
         onToggle={() => toggle(PERSONAL_CARD_ID)}
       >
         <div className="grid gap-4 p-4 sm:grid-cols-2">
-          {TEXT_FIELDS.map((field) => (
-            <Field key={field.key} label={field.label} hint={field.hint} className={field.wide ? "sm:col-span-2" : undefined}>
+          {TEXT_FIELDS.map((field) => {
+            const text: FieldText = t.fields[field.key];
+            return (
+            <Field key={field.key} label={text.label} hint={text.hint} className={field.wide ? "sm:col-span-2" : undefined}>
               <input
                 type={field.type ?? "text"}
                 inputMode={field.inputMode}
                 autoComplete={field.autoComplete ?? "off"}
-                placeholder={field.placeholder}
+                placeholder={text.placeholder}
                 value={personal[field.key]}
                 onChange={(event) => dispatch({ type: "personal", patch: { [field.key]: event.target.value } })}
                 className={INPUT_CLASS}
               />
             </Field>
-          ))}
+            );
+          })}
           {supportsPhoto ? <PhotoField photo={personal.photo} /> : null}
         </div>
       </Disclosure>

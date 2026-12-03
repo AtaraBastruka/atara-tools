@@ -1,11 +1,15 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { LocaleProvider } from "@/i18n/LocaleProvider";
+
+vi.mock("next/navigation", () => ({ usePathname: () => "/es/tools/md-to-pdf" }));
+
 import { AppShell } from "../AppShell";
 
 describe("AppShell", () => {
   it("keeps branding and nav mounted while children change (simulated navigation)", () => {
     const { rerender } = render(
-      <AppShell>
+      <AppShell locale="en">
         <div>Tool A content</div>
       </AppShell>,
     );
@@ -15,7 +19,7 @@ describe("AppShell", () => {
     expect(screen.getByText("Tool A content")).toBeInTheDocument();
 
     rerender(
-      <AppShell>
+      <AppShell locale="en">
         <div>Tool B content</div>
       </AppShell>,
     );
@@ -29,11 +33,27 @@ describe("AppShell", () => {
 
   it("renders a theme toggle button", () => {
     render(
-      <AppShell>
+      <AppShell locale="en">
         <div>Content</div>
       </AppShell>,
     );
 
     expect(screen.getByRole("button", { name: /toggle color theme/i })).toBeInTheDocument();
+  });
+
+  it("shows its chrome in Spanish on a Spanish page", () => {
+    render(
+      <LocaleProvider locale="es">
+        <AppShell locale="es">
+          <div>Contenido</div>
+        </AppShell>
+      </LocaleProvider>,
+    );
+
+    expect(screen.getByRole("link", { name: "Atara Tools" })).toHaveAttribute("href", "/es");
+    expect(screen.getByRole("navigation", { name: "Principal" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Cambiar el tema de color" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "English" })).toHaveAttribute("href", "/tools/md-to-pdf");
+    expect(screen.getByText(/Todo se ejecuta localmente en tu navegador/)).toBeInTheDocument();
   });
 });

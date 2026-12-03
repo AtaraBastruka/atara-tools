@@ -1,8 +1,9 @@
-import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import Script from "next/script";
 import { AppShell } from "@/components/shell/AppShell";
-import "./globals.css";
+import { LocaleProvider } from "@/i18n/LocaleProvider";
+import type { Locale } from "@/i18n/locales";
+import "../globals.css";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -13,12 +14,6 @@ const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
 });
-
-export const metadata: Metadata = {
-  title: "Atara Tools",
-  description:
-    "A small catalog of browser-based utilities. Everything runs locally in your browser.",
-};
 
 // Runs before hydration so a stored manual theme override (see
 // ThemeToggle.tsx) applies with no flash of the wrong theme. Falls back to
@@ -32,12 +27,20 @@ const THEME_INIT_SCRIPT = `(function () {
   } catch (e) {}
 })();`;
 
-// NOTE (analytics seam): if analytics is ever added, it belongs here as an
-// additional child in <body>, gated behind an explicit opt-in/env flag.
-// v1 intentionally ships with zero analytics and zero network calls.
-export default function RootLayout({
+/**
+ * The <html> document every page renders into. Each locale has its own
+ * root layout (app/(en)/layout.tsx, app/(es)/layout.tsx) that renders this
+ * with its locale, which is what puts the right `lang` on <html> in the
+ * static HTML, before any script runs.
+ *
+ * NOTE (analytics seam): if analytics is ever added, it belongs here as an
+ * additional child in <body>, gated behind an explicit opt-in/env flag.
+ * v1 intentionally ships with zero analytics and zero network calls.
+ */
+export function RootDocument({
+  locale,
   children,
-}: Readonly<{ children: React.ReactNode }>) {
+}: Readonly<{ locale: Locale; children: React.ReactNode }>) {
   return (
     // suppressHydrationWarning is scoped to this one element's attributes
     // on purpose: THEME_INIT_SCRIPT below runs beforeInteractive and sets
@@ -47,7 +50,7 @@ export default function RootLayout({
     // theme override is stored. It does not suppress anything inside
     // <body>; real mismatches in the app still surface.
     <html
-      lang="en"
+      lang={locale}
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
@@ -55,7 +58,9 @@ export default function RootLayout({
         <Script id="theme-init" strategy="beforeInteractive">
           {THEME_INIT_SCRIPT}
         </Script>
-        <AppShell>{children}</AppShell>
+        <LocaleProvider locale={locale}>
+          <AppShell locale={locale}>{children}</AppShell>
+        </LocaleProvider>
       </body>
     </html>
   );

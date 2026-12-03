@@ -234,7 +234,7 @@ export function createExampleCv(language: CvLanguage, template = DEFAULT_SETTING
       location: isSpanish ? "David, Chiriquí, Panamá" : "Springfield, USA",
       email: isSpanish ? "mariana.castillo@example.com" : "alex.rivera@example.com",
       phone: isSpanish ? "+507 555-0199" : "+1 555 0199",
-      linkedin: "linkedin.com/in/your-profile",
+      linkedin: isSpanish ? "linkedin.com/in/tu-perfil" : "linkedin.com/in/your-profile",
     },
     sections: isSpanish ? spanishSections() : englishSections(),
   };
