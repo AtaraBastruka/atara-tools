@@ -35,6 +35,39 @@ describe("Workspace", () => {
     expect(screen.getByText("Form")).toBeInTheDocument();
   });
 
+  it("hides the preview on wide screens and gives the editor the room, until shown again", () => {
+    render(<Workspace editor={<p>Form</p>} preview={<p>Result</p>} />);
+    const toggle = screen.getByRole("button", { name: "Hide preview" });
+    const previewPane = paneOf("Result").parentElement as HTMLElement;
+
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(toggle).toHaveAttribute("aria-controls", previewPane.id);
+    expect(previewPane).toHaveClass("lg:block");
+
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAccessibleName("Show preview");
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(previewPane).toHaveClass("lg:hidden");
+    expect(previewPane).not.toHaveClass("lg:block");
+    expect(paneOf("Form")).toHaveClass("lg:max-w-4xl");
+    // Still mounted, so the preview comes back without reloading.
+    expect(screen.getByText("Result")).toBeInTheDocument();
+
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAccessibleName("Hide preview");
+    expect(previewPane).toHaveClass("lg:block");
+    expect(paneOf("Form")).not.toHaveClass("lg:max-w-4xl");
+  });
+
+  it("leaves the phone switch alone when the wide-screen preview is hidden", () => {
+    render(<Workspace editor={<p>Form</p>} preview={<p>Result</p>} />);
+    fireEvent.click(screen.getByRole("button", { name: "Hide preview" }));
+    fireEvent.click(screen.getByRole("button", { name: "Preview" }));
+
+    // A phone still shows the preview; only lg: screens keep it hidden.
+    expect(paneOf("Result").parentElement).not.toHaveClass("hidden");
+  });
+
   it("labels the switch in Spanish on a Spanish page", () => {
     render(
       <LocaleProvider locale="es">
@@ -45,5 +78,9 @@ describe("Workspace", () => {
     expect(screen.getByRole("group", { name: "Mostrar" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Editar" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Vista previa" })).toBeInTheDocument();
+
+    const toggle = screen.getByRole("button", { name: "Ocultar vista previa" });
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAccessibleName("Mostrar vista previa");
   });
 });
