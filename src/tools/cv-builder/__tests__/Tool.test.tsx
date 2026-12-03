@@ -141,6 +141,37 @@ describe("sections", () => {
     expect(printDocument.mock.calls[0][0]).not.toContain(">Skills</h2>");
   });
 
+  it("keeps references private, printing only an 'available upon request' note", async () => {
+    render(<CvBuilderTool />);
+    loadExample();
+    const references = screen.getByRole("region", { name: "References section" });
+    fireEvent.click(within(references).getByRole("button", { name: /References/, expanded: false }));
+    expect(within(references).getByDisplayValue("Jordan Avery – Lumen Data Group")).toBeInTheDocument();
+
+    fireEvent.click(within(references).getByRole("checkbox", { name: "Keep references private" }));
+
+    // The people leave the editor's way but stay in the draft.
+    expect(within(references).queryByDisplayValue("Jordan Avery – Lumen Data Group")).not.toBeInTheDocument();
+    expect(within(references).getByText("Your reference stays saved in this draft, but isn't printed.")).toBeInTheDocument();
+    expect(within(references).getByLabelText("Text to print")).toHaveAttribute("placeholder", "Available upon request.");
+
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(printDocument).toHaveBeenCalled());
+    expect(printDocument.mock.calls[0][0]).toContain("Available upon request.");
+    expect(printDocument.mock.calls[0][0]).not.toContain("Jordan Avery");
+
+    fireEvent.click(within(references).getByRole("checkbox", { name: "Keep references private" }));
+    expect(within(references).getByDisplayValue("Jordan Avery – Lumen Data Group")).toBeInTheDocument();
+  });
+
+  it("offers the private option on references only", () => {
+    render(<CvBuilderTool />);
+    loadExample();
+    const languages = screen.getByRole("region", { name: "Languages section" });
+    fireEvent.click(within(languages).getByRole("button", { name: /Languages/, expanded: false }));
+    expect(within(languages).queryByRole("checkbox", { name: /private/ })).not.toBeInTheDocument();
+  });
+
   it("names a section after the CV language until the user renames it", () => {
     render(<CvBuilderTool />);
     fireEvent.change(screen.getByLabelText("CV language"), { target: { value: "es" } });

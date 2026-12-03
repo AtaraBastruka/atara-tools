@@ -22,6 +22,8 @@ import {
   isEntryBlank,
   isItemBlank,
   isSectionBlank,
+  printsOnRequest,
+  resolveOnRequestNote,
   resolveSectionTitle,
   type CvDocument,
   type CvLanguage,
@@ -141,7 +143,12 @@ function renderTextBody(section: TextSection): SafeHtml {
   return body ? html`<div class="cv-text cv-rich">${body}</div>` : html``;
 }
 
-function renderItemsBody(section: ItemsSection): SafeHtml {
+function renderItemsBody(section: ItemsSection, language: CvLanguage): SafeHtml {
+  // Private references print only the note; names and contacts stay out of
+  // the document entirely, not merely hidden with CSS.
+  if (printsOnRequest(section)) {
+    return html`<div class="cv-text cv-rich"><p class="cv-on-request">${resolveOnRequestNote(section, language)}</p></div>`;
+  }
   return html`<div class="cv-items">${section.items
     .filter((item) => !isItemBlank(item))
     .map((item) => {
@@ -159,7 +166,7 @@ function renderSectionBody(section: Section, language: CvLanguage): SafeHtml {
     case "text":
       return renderTextBody(section);
     case "items":
-      return renderItemsBody(section);
+      return renderItemsBody(section, language);
   }
 }
 

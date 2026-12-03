@@ -39,6 +39,9 @@ export interface SectionPatch {
   body?: string;
   /** Entries sections only. */
   fields?: Partial<EntryFields>;
+  /** Items sections only. */
+  onRequest?: boolean;
+  onRequestNote?: string;
 }
 
 type Delta = -1 | 1;
@@ -102,6 +105,8 @@ function applySectionPatch(section: Section, patch: SectionPatch): Section {
   if (patch.hidden !== undefined) next.hidden = patch.hidden;
   if (patch.body !== undefined && next.kind === "text") next.body = patch.body;
   if (patch.fields && next.kind === "entries") next.fields = { ...next.fields, ...patch.fields };
+  if (patch.onRequest !== undefined && next.kind === "items") next.onRequest = patch.onRequest;
+  if (patch.onRequestNote !== undefined && next.kind === "items") next.onRequestNote = patch.onRequestNote;
   return next;
 }
 

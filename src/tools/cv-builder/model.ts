@@ -11,7 +11,9 @@
  *   section, so a custom section can be as bare as a list of titles.
  * - "text": one free-text body — paragraphs and/or bullets (profile,
  *   skills, certifications).
- * - "items": short name + detail pairs (languages, references).
+ * - "items": short name + detail pairs (languages, references). References
+ *   can instead print a note such as "Available upon request.", for people
+ *   who'd rather not share their referees' details up front.
  *
  * Built-in sections carry a `preset` so their title can follow the CV's
  * language until the user renames them; custom sections have `preset: null`
@@ -93,6 +95,14 @@ export interface TextSection extends SectionBase {
 export interface ItemsSection extends SectionBase {
   kind: "items";
   items: Item[];
+  /**
+   * References only (see `canPrintOnRequest`): print a short note such as
+   * "Available upon request." instead of the items. The items stay in the
+   * draft, so unticking the option prints them again.
+   */
+  onRequest: boolean;
+  /** Empty means "use ON_REQUEST_NOTES in the CV's language". */
+  onRequestNote: string;
 }
 
 export type Section = EntriesSection | TextSection | ItemsSection;
@@ -228,6 +238,27 @@ export function resolveSectionTitle(section: Section, language: CvLanguage): str
   return section.preset ? PRESETS[section.preset].titles[language] : UNTITLED[language];
 }
 
+/** Printed under the heading of a references section kept private. */
+export const ON_REQUEST_NOTES: Record<CvLanguage, string> = {
+  en: "Available upon request.",
+  es: "Disponibles a solicitud.",
+};
+
+/** Only references can be swapped for an "available upon request" note. */
+export function canPrintOnRequest(section: ItemsSection): boolean {
+  return section.preset === "references";
+}
+
+/** True when the section prints its on-request note instead of its items. */
+export function printsOnRequest(section: ItemsSection): boolean {
+  return canPrintOnRequest(section) && section.onRequest;
+}
+
+/** The note that actually prints: the user's, else the default in the CV language. */
+export function resolveOnRequestNote(section: ItemsSection, language: CvLanguage): string {
+  return section.onRequestNote.trim() || ON_REQUEST_NOTES[language];
+}
+
 // ---------------------------------------------------------------------------
 // Factories
 // ---------------------------------------------------------------------------
@@ -272,7 +303,7 @@ export function createPresetSection(presetId: PresetId): Section {
     case "text":
       return { ...base, kind: "text", body: "" };
     case "items":
-      return { ...base, kind: "items", items: [createItem()] };
+      return { ...base, kind: "items", items: [createItem()], onRequest: false, onRequestNote: "" };
   }
 }
 
@@ -289,7 +320,7 @@ export function createCustomSection(
     case "text":
       return { ...base, kind: "text", body: "" };
     case "items":
-      return { ...base, kind: "items", items: [createItem()] };
+      return { ...base, kind: "items", items: [createItem()], onRequest: false, onRequestNote: "" };
   }
 }
 
@@ -355,7 +386,8 @@ export function isSectionBlank(section: Section): boolean {
     case "text":
       return isBlankText(section.body);
     case "items":
-      return section.items.every(isItemBlank);
+      // The on-request note always has text, so the section always prints.
+      return !printsOnRequest(section) && section.items.every(isItemBlank);
   }
 }
 

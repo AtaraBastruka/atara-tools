@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createExampleCv } from "../example";
-import { createEmptyCv, isCvBlank, type EntriesSection } from "../model";
+import { createEmptyCv, isCvBlank, type EntriesSection, type ItemsSection } from "../model";
 import { normalizeCv, parseCvJson } from "../normalize";
 
 const PNG_PIXEL =
@@ -57,6 +57,25 @@ describe("normalizeCv", () => {
     expect(cv?.sections.map((section) => section.kind)).toEqual(["entries", "items"]);
     expect((cv?.sections[0] as EntriesSection).entries[0].title).toBe("Harbor");
     expect(cv?.sections[1].preset).toBeNull();
+  });
+
+  it("keeps references private only on a references section, and reads older files", () => {
+    const cv = normalizeCv({
+      version: 1,
+      sections: [
+        { preset: "references", items: [], onRequest: true, onRequestNote: "Ask me." },
+        { preset: "languages", items: [], onRequest: true },
+        { kind: "items", title: "Custom", items: [], onRequest: true },
+        // Saved before the option existed: neither key.
+        { preset: "references", items: [{ label: "Jordan" }] },
+      ],
+    });
+    const sections = (cv?.sections ?? []) as ItemsSection[];
+
+    expect(sections.map((section) => section.onRequest)).toEqual([true, false, false, false]);
+    expect(sections[0].onRequestNote).toBe("Ask me.");
+    expect(sections[3].onRequestNote).toBe("");
+    expect(sections[3].items[0].label).toBe("Jordan");
   });
 
   it("regenerates duplicate or unsafe ids so React keys stay unique", () => {

@@ -72,6 +72,28 @@ describe("cvReducer", () => {
     });
   });
 
+  it("switches an items section to its on-request note and back, keeping the items", () => {
+    const { cv, skills, languages } = withSections();
+    const filled = cvReducer(cv, {
+      type: "item/update",
+      sectionId: languages.id,
+      itemId: languages.items[0].id,
+      patch: { label: "English" },
+    });
+    const privateOn = cvReducer(filled, {
+      type: "section/update",
+      sectionId: languages.id,
+      patch: { onRequest: true, onRequestNote: "On request." },
+    });
+    const section = privateOn.sections[2] as ItemsSection;
+    expect(section.onRequest).toBe(true);
+    expect(section.onRequestNote).toBe("On request.");
+    expect(section.items[0].label).toBe("English");
+
+    const ignored = cvReducer(cv, { type: "section/update", sectionId: skills.id, patch: { onRequest: true } });
+    expect("onRequest" in ignored.sections[1]).toBe(false);
+  });
+
   it("adds, updates, moves and removes entries inside a section", () => {
     const { cv, experience } = withSections();
     const first = experience.entries[0];

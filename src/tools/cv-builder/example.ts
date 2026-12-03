@@ -125,11 +125,15 @@ function englishSections(): Section[] {
       ...base("languages"),
       kind: "items",
       items: [item("English", "Native"), item("Spanish", "Intermediate (B1)")],
+      onRequest: false,
+      onRequestNote: "",
     },
     {
       ...base("references"),
       kind: "items",
       items: [item("Jordan Avery – Lumen Data Group", "Data Team Lead\nPhone: +1 555 0142")],
+      onRequest: false,
+      onRequestNote: "",
     },
   ];
 }
@@ -213,11 +217,15 @@ function spanishSections(): Section[] {
       ...base("languages"),
       kind: "items",
       items: [item("Español", "(Nativo)"), item("Inglés", "(Básico/Intermedio)")],
+      onRequest: false,
+      onRequestNote: "",
     },
     {
       ...base("references"),
       kind: "items",
       items: [item("Andrea Solís – Grupo Lumen", "Líder del equipo de datos\nTel. +507 555-0142")],
+      onRequest: false,
+      onRequestNote: "",
     },
   ];
 }

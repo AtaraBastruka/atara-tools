@@ -179,6 +179,18 @@ export const cvMessages = defineMessages({
       thisItem: "this item",
     },
 
+    references: {
+      private: "Keep references private",
+      privateHint: (note: string) =>
+        `The PDF shows “${note}” under the heading instead of names and contact details.`,
+      note: "Text to print",
+      noteHint: (defaultNote: string) => `Leave empty to use “${defaultNote}”, which follows the CV language.`,
+      kept: (count: number) =>
+        count === 1
+          ? "Your reference stays saved in this draft, but isn't printed."
+          : `Your ${count} references stay saved in this draft, but aren't printed.`,
+    },
+
     entry: {
       untitled: (noun: string) => `Untitled ${noun}`,
       location: "Location",
@@ -433,6 +445,18 @@ export const cvMessages = defineMessages({
         `${count} ${count === 1 ? labels.noun : labels.nouns}`,
       content: "Contenido",
       thisItem: "este elemento",
+    },
+
+    references: {
+      private: "Mantener las referencias en privado",
+      privateHint: (note: string) =>
+        `El PDF muestra “${note}” bajo el título, en lugar de nombres y datos de contacto.`,
+      note: "Texto que se imprime",
+      noteHint: (defaultNote: string) => `Déjalo vacío para usar “${defaultNote}”, que sigue el idioma del CV.`,
+      kept: (count: number) =>
+        count === 1
+          ? "Tu referencia sigue guardada en este borrador, pero no se imprime."
+          : `Tus ${count} referencias siguen guardadas en este borrador, pero no se imprimen.`,
     },
 
     entry: {

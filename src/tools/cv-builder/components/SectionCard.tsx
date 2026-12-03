@@ -4,10 +4,15 @@ import { memo, useCallback, useId } from "react";
 import { useMessages } from "@/i18n/LocaleProvider";
 import { cvMessages, entryLabelsFor, itemLabelsFor, textPlaceholderFor, type CvMessages } from "../messages";
 import {
+  canPrintOnRequest,
   createEntry,
   createItem,
+  isItemBlank,
   isSectionBlank,
+  ON_REQUEST_NOTES,
   PRESETS,
+  printsOnRequest,
+  resolveOnRequestNote,
   resolveSectionTitle,
   type CvLanguage,
   type EntriesSection,
@@ -27,7 +32,7 @@ import { IconButton } from "@/components/ui/IconButton";
 import { ArrowDownIcon, ArrowUpIcon, EyeIcon, EyeOffIcon, PlusIcon, TrashIcon } from "@/components/ui/icons";
 
 /** One-line description of a collapsed section's contents. */
-function summarize(section: Section, t: CvMessages): string {
+function summarize(section: Section, t: CvMessages, language: CvLanguage): string {
   if (isSectionBlank(section)) return t.section.empty;
   switch (section.kind) {
     case "entries": {
@@ -43,6 +48,7 @@ function summarize(section: Section, t: CvMessages): string {
         .filter(Boolean)
         .join(" · ");
     case "items":
+      if (printsOnRequest(section)) return resolveOnRequestNote(section, language);
       return section.items
         .map((item) => item.label.trim())
         .filter(Boolean)
@@ -210,13 +216,78 @@ const ItemRow = memo(function ItemRow({
   );
 });
 
-function ItemsBody({ section, focusId }: { section: ItemsSection; focusId: string | null }) {
+/** References only: print "Available upon request." instead of the people. */
+function OnRequestOption({ section, language }: { section: ItemsSection; language: CvLanguage }) {
+  const t = useMessages(cvMessages);
+  const { dispatch } = useEditorActions();
+  const hintId = useId();
+  const sectionId = section.id;
+  const defaultNote = ON_REQUEST_NOTES[language];
+
+  return (
+    <div className="flex flex-col gap-3 rounded-default border border-border bg-surface/60 p-3">
+      <div className="flex flex-col gap-1">
+        <label className="flex items-center gap-2.5 text-sm font-medium pointer-coarse:min-h-11">
+          <input
+            type="checkbox"
+            checked={section.onRequest}
+            aria-describedby={hintId}
+            onChange={(event) =>
+              dispatch({ type: "section/update", sectionId, patch: { onRequest: event.target.checked } })
+            }
+            className="size-4 shrink-0 accent-[var(--accent)]"
+          />
+          {t.references.private}
+        </label>
+        <p id={hintId} className={`${HINT_CLASS} pl-6.5`}>
+          {t.references.privateHint(resolveOnRequestNote(section, language))}
+        </p>
+      </div>
+      {section.onRequest ? (
+        <Field label={t.references.note} hint={t.references.noteHint(defaultNote)}>
+          <input
+            value={section.onRequestNote}
+            placeholder={defaultNote}
+            onChange={(event) =>
+              dispatch({ type: "section/update", sectionId, patch: { onRequestNote: event.target.value } })
+            }
+            className={INPUT_CLASS}
+          />
+        </Field>
+      ) : null}
+    </div>
+  );
+}
+
+function ItemsBody({
+  section,
+  language,
+  focusId,
+}: {
+  section: ItemsSection;
+  language: CvLanguage;
+  focusId: string | null;
+}) {
   const t = useMessages(cvMessages);
   const { dispatch, reveal } = useEditorActions();
   const labels = itemLabelsFor(section, t);
+  const option = canPrintOnRequest(section) ? <OnRequestOption section={section} language={language} /> : null;
+
+  // Kept private: the people stay in the draft but out of the way, so it's
+  // obvious they won't print. Unticking the option brings them back.
+  if (printsOnRequest(section)) {
+    const kept = section.items.filter((item) => !isItemBlank(item)).length;
+    return (
+      <>
+        {option}
+        {kept ? <p className={HINT_CLASS}>{t.references.kept(kept)}</p> : null}
+      </>
+    );
+  }
 
   return (
     <>
+      {option}
       {section.items.length ? (
         <ul className="flex flex-col gap-3">
           {section.items.map((item, index) => (
@@ -284,7 +355,7 @@ export const SectionCard = memo(function SectionCard({
         id={sectionId}
         level={3}
         title={title}
-        summary={summarize(section, t)}
+        summary={summarize(section, t, language)}
         expanded={expanded}
         onToggle={() => toggle(sectionId)}
         muted={section.hidden}
@@ -340,7 +411,7 @@ export const SectionCard = memo(function SectionCard({
           ) : section.kind === "text" ? (
             <TextBody section={section} autoFocus={focusId === sectionId} />
           ) : (
-            <ItemsBody section={section} focusId={focusId} />
+            <ItemsBody section={section} language={language} focusId={focusId} />
           )}
         </div>
       </Disclosure>

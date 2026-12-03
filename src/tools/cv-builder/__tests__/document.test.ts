@@ -2,7 +2,15 @@ import { describe, expect, it } from "vitest";
 import { buildCvDocument, buildCvParts, buildCvSlug, buildCvTitle } from "../document";
 import { createExampleCv } from "../example";
 import { formatDateRange } from "../i18n";
-import { createEmptyCv, createPresetSection, type CvDocument, type EntriesSection, type TextSection } from "../model";
+import {
+  createEmptyCv,
+  createPresetSection,
+  isSectionBlank,
+  type CvDocument,
+  type EntriesSection,
+  type ItemsSection,
+  type TextSection,
+} from "../model";
 import { squareCrop } from "../photo";
 
 const PNG_PIXEL =
@@ -101,6 +109,34 @@ describe("buildCvDocument", () => {
     const a4 = buildCvDocument({ ...cv, settings: { ...cv.settings, pageSize: "a4" } });
     expect(a4).toContain("size: 210mm 297mm");
     expect(a4).toMatch(/@supports \(box-decoration-break: clone\) \{\s*@page \{ margin: 0; \}/);
+  });
+
+  it("prints private references as a note, with no names or contacts in the document", () => {
+    const privately = (cv: CvDocument, onRequestNote = ""): CvDocument => ({
+      ...cv,
+      sections: cv.sections.map((section) =>
+        section.preset === "references" ? { ...(section as ItemsSection), onRequest: true, onRequestNote } : section,
+      ),
+    });
+
+    const en = buildCvParts(privately(createExampleCv("en"))).body;
+    expect(en).toContain(">References</h2>");
+    expect(en).toContain('<p class="cv-on-request">Available upon request.</p>');
+    expect(en).not.toContain("Jordan Avery");
+    expect(en).not.toContain("555 0142");
+
+    const es = buildCvParts(privately(createExampleCv("es"))).body;
+    expect(es).toContain("Disponibles a solicitud.");
+    expect(es).not.toContain("Andrea Solís");
+
+    const custom = buildCvParts(privately(createExampleCv("en"), "References & portfolio on request")).body;
+    expect(custom).toContain("References &amp; portfolio on request");
+  });
+
+  it("prints a private references section even before any reference is filled in", () => {
+    const references = { ...(createPresetSection("references") as ItemsSection), onRequest: true };
+    expect(isSectionBlank(references)).toBe(false);
+    expect(buildCvParts(cvWith({ fullName: "Ada" }, [references])).body).toContain("Available upon request.");
   });
 
   it("keeps a job's heading with its bullets but lets plain entries stand alone", () => {

@@ -145,6 +145,9 @@ function normalizeSection(value: unknown, takeId: (value: unknown) => string): S
         items: list(value.items)
           .map((item) => normalizeItem(item, takeId))
           .filter((item): item is Item => item !== null),
+        // Files saved before this option existed have neither key.
+        onRequest: presetId === "references" && value.onRequest === true,
+        onRequestNote: text(value.onRequestNote),
       };
     default:
       return null;
