@@ -5,7 +5,8 @@ import type { KeyboardEvent } from "react";
 import { useMessages } from "@/i18n/LocaleProvider";
 import { continueListEdit, linkEdit, toggleBulletsEdit, wrapEdit, type TextEdit } from "../editing";
 import { cvMessages } from "../messages";
-import { BoldIcon, ItalicIcon, LinkIcon, ListIcon } from "./ui";
+import { HINT_CLASS } from "@/components/ui/Field";
+import { BoldIcon, ItalicIcon, LinkIcon, ListIcon } from "@/components/ui/icons";
 
 /**
  * Applies an edit through the browser's editing command so it joins the
@@ -102,19 +103,19 @@ export const RichTextField = memo(function RichTextField({
   }
 
   const toolButton =
-    "inline-flex size-8 items-center justify-center rounded-[calc(var(--radius)-2px)] text-foreground/70 transition hover:bg-foreground/10 hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent pointer-coarse:size-11";
+    "inline-flex size-8 items-center justify-center rounded-[calc(var(--radius)-2px)] text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground focus-visible:outline-offset-0 pointer-coarse:size-11";
 
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className="text-sm font-medium">
         {label}
       </label>
-      <div className="overflow-hidden rounded-default border border-border transition focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/25">
+      <div className="overflow-hidden rounded-default border border-input transition-[border-color,box-shadow] focus-within:border-accent focus-within:ring-3 focus-within:ring-accent/30">
         <div
           role="toolbar"
           aria-label={t.toolbar(label)}
           aria-controls={id}
-          className="flex items-center gap-0.5 border-b border-border bg-foreground/[0.03] px-1 py-1"
+          className="flex items-center gap-0.5 border-b border-border bg-surface px-1 py-1"
         >
           {/* onMouseDown preventDefault keeps the textarea's selection while clicking. */}
           <button type="button" className={toolButton} onMouseDown={(e) => e.preventDefault()} onClick={bold} aria-label={t.bold(MOD)} title={t.bold(MOD)}>
@@ -140,11 +141,11 @@ export const RichTextField = memo(function RichTextField({
           placeholder={placeholder}
           rows={minRows}
           aria-describedby={hintId}
-          className="block w-full resize-y bg-background px-3 py-2 text-sm leading-relaxed outline-none [field-sizing:content] placeholder:text-foreground/40"
+          className="block w-full resize-y bg-background px-3 py-2 text-sm leading-relaxed outline-none [field-sizing:content] placeholder:text-muted-foreground"
           style={{ minHeight: `${minRows * 1.625 + 1}rem` }}
         />
       </div>
-      <p id={hintId} className="text-xs text-foreground/60">
+      <p id={hintId} className={HINT_CLASS}>
         {t.hintBulletBefore} <code className="font-mono">-</code> {t.hintBulletAfter} ·{" "}
         <code className="font-mono">{t.hintBold}</code> · <code className="font-mono">{t.hintItalic}</code>
       </p>

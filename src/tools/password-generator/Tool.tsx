@@ -1,6 +1,11 @@
 "use client";
 
 import { useId, useState, useSyncExternalStore } from "react";
+import { Button } from "@/components/ui/Button";
+import { Checkbox } from "@/components/ui/Checkbox";
+import { HINT_CLASS, INPUT_CLASS } from "@/components/ui/Field";
+import { CheckIcon, ClockIcon, CopyIcon, RefreshIcon } from "@/components/ui/icons";
+import { Notice } from "@/components/ui/Notice";
 import { useMessages } from "@/i18n/LocaleProvider";
 import { generatePassword } from "./generate";
 import { passwordGeneratorMessages } from "./messages";
@@ -91,13 +96,10 @@ export default function PasswordGeneratorTool() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-end">
-        <button
-          type="button"
-          onClick={() => setRecentsOpen(true)}
-          className="rounded-default border border-border px-3 py-1.5 text-sm transition hover:bg-foreground/5"
-        >
+        <Button size="sm" variant="ghost" onClick={() => setRecentsOpen(true)}>
+          <ClockIcon />
           {t.recentsButton(recents.length)}
-        </button>
+        </Button>
       </div>
 
       <div className="flex flex-col gap-2">
@@ -111,37 +113,35 @@ export default function PasswordGeneratorTool() {
           max={MAX_LENGTH}
           value={length}
           onChange={(event) => setLength(Number(event.target.value))}
+          className="w-full accent-accent pointer-coarse:min-h-11"
         />
       </div>
 
-      <fieldset className="flex flex-col gap-2">
-        <legend className="text-sm font-medium">{t.characters}</legend>
-        {CHARSET_OPTIONS.map((option) => (
-          <label key={option.key} className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
+      <fieldset className="flex flex-col">
+        <legend className="pb-1 text-sm font-medium">{t.characters}</legend>
+        <div className="grid gap-x-6 sm:grid-cols-2">
+          {CHARSET_OPTIONS.map((option) => (
+            <Checkbox
+              key={option.key}
+              label={t[option.label]}
               checked={charsets[option.key]}
               onChange={() => toggleCharset(option.key)}
             />
-            {t[option.label]}
-          </label>
-        ))}
+          ))}
+        </div>
       </fieldset>
 
-      {!hasCharsetSelected ? (
-        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
-          {t.noCharset}
-        </p>
-      ) : null}
+      {!hasCharsetSelected ? <Notice tone="error">{t.noCharset}</Notice> : null}
 
-      <button
-        type="button"
+      <Button
+        variant="primary"
         onClick={handleGenerate}
         disabled={!hasCharsetSelected}
-        className="rounded-default bg-accent px-4 py-2 text-sm font-medium text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+        className="self-start"
       >
+        <RefreshIcon />
         {t.generate}
-      </button>
+      </Button>
 
       <div className="flex flex-col gap-2">
         <label htmlFor={resultId} className="text-sm font-medium">
@@ -154,20 +154,16 @@ export default function PasswordGeneratorTool() {
             readOnly
             value={password}
             placeholder={t.resultPlaceholder}
-            className="flex-1 rounded-default border border-border bg-transparent px-3 py-2 font-mono text-sm"
+            className={`${INPUT_CLASS} min-w-0 flex-1 font-mono`}
           />
-          <button
-            type="button"
-            onClick={handleCopy}
-            disabled={!password}
-            className="rounded-default border border-border px-3 py-2 text-sm transition hover:bg-foreground/5 disabled:cursor-not-allowed disabled:opacity-50"
-          >
+          <Button onClick={handleCopy} disabled={!password}>
+            {copied ? <CheckIcon className="text-success" /> : <CopyIcon />}
             {copied ? t.copied : t.copy}
-          </button>
+          </Button>
         </div>
       </div>
 
-      <p className="text-xs text-foreground/50">{t.note}</p>
+      <p className={HINT_CLASS}>{t.note}</p>
 
       <RecentsDialog
         open={recentsOpen}

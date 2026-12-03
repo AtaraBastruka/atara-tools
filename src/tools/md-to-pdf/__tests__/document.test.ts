@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildPdfFileName,
   buildPreviewStyles,
+  pageWidthPx,
   buildPrintDocument,
   buildPrintStyles,
   MARGIN_SIZES,
@@ -80,6 +81,13 @@ describe("preview styles", () => {
   it("is present when the preview flag is set", () => {
     const preview = buildPrintDocument({ ...baseOptions, preview: true });
     expect(preview).toContain("@media screen");
+  });
+});
+
+describe("pageWidthPx", () => {
+  it("converts each page width to CSS pixels at 96 per inch", () => {
+    expect(pageWidthPx("a4")).toBeCloseTo(793.7, 1);
+    expect(pageWidthPx("letter")).toBe(816);
   });
 });
 

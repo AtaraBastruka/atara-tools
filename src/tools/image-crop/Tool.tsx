@@ -1,7 +1,14 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import type { ChangeEvent, PointerEvent as ReactPointerEvent } from "react";
+import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
+import { Button } from "@/components/ui/Button";
+import { DropPrompt, DropZone } from "@/components/ui/DropZone";
+import { ChoiceGroup } from "@/components/ui/ChoiceGroup";
+import { HINT_CLASS } from "@/components/ui/Field";
+import { FilePicker } from "@/components/ui/FilePicker";
+import { DownloadIcon } from "@/components/ui/icons";
+import { Notice } from "@/components/ui/Notice";
 import { useMessages } from "@/i18n/LocaleProvider";
 import {
   applyCropDrag,
@@ -36,6 +43,19 @@ interface LoadedImage {
   fileName: string;
   mimeType: string;
 }
+
+// Arrow keys move the frame or a handle by 1% of the image (10% with Shift).
+const KEY_DELTAS: Record<string, [number, number]> = {
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
+};
+
+// The visible dot is 16px; the ::after extends the area that catches a
+// pointer to 40px, and to 44px on touch screens.
+const HANDLE_CLASS =
+  "absolute h-4 w-4 rounded-full border-2 border-accent bg-background shadow-sm after:absolute after:-inset-3 after:content-[''] pointer-coarse:after:-inset-3.5";
 
 // Each handle's accessible name is in messages.ts (resizeHandles), keyed by id.
 const CORNER_HANDLES: { id: Exclude<CropHandle, "move">; className: string }[] = [
@@ -127,11 +147,10 @@ export default function ImageCropTool() {
   const [downloaded, setDownloaded] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const imageRef = useRef<HTMLImageElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const dragRef = useRef<DragState | null>(null);
   const previewGenRef = useRef(0);
-  const fileInputId = useId();
   const overlayMaskId = useId();
+  const keyboardHintId = useId();
   const t = useMessages(imageCropMessages);
 
   // Recomputed every render from the two preset selections rather than
@@ -186,12 +205,7 @@ export default function ImageCropTool() {
     };
   }, [loaded, crop, shape]);
 
-  async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0] ?? null;
-    // Reset the input so choosing the same file again still fires onChange.
-    event.target.value = "";
-    if (!file) return;
-
+  async function handleFile(file: File) {
     setError(null);
     try {
       const { image, url } = await loadImageFromFile(file);
@@ -249,6 +263,20 @@ export default function ImageCropTool() {
     setCrop(applyCropDrag(drag.startBox, drag.handle, dx, dy, aspectRatio));
   }
 
+  function handleKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
+    const handle = event.currentTarget.dataset.handle as CropHandle | undefined;
+    const direction = KEY_DELTAS[event.key];
+    if (!handle || !direction) return;
+    event.preventDefault();
+    // Handles sit inside the move region; without this the region would
+    // also move the whole frame on the same key press.
+    event.stopPropagation();
+    const step = event.shiftKey ? 0.1 : 0.01;
+    setCrop((previous) =>
+      applyCropDrag(previous, handle, direction[0] * step, direction[1] * step, aspectRatio),
+    );
+  }
+
   function handleAspectChange(id: CropAspectPresetId) {
     if (isAspectPresetDisabled(shape, id)) return;
     setAspect(id);
@@ -286,152 +314,128 @@ export default function ImageCropTool() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <span className="text-sm font-medium">{t.image}</span>
-        <div className="flex flex-wrap items-center gap-3">
-          <input
-            ref={fileInputRef}
-            id={fileInputId}
-            type="file"
-            accept="image/*"
-            onChange={handleFileChange}
-            className="sr-only"
-            tabIndex={-1}
-            aria-label={t.chooseFileLabel}
-          />
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            className="rounded-default bg-accent px-4 py-2 text-sm font-medium text-white transition hover:opacity-90"
-          >
-            {loaded ? t.chooseAnother : t.choose}
-          </button>
-          {loaded ? (
-            <span className="text-sm text-foreground/70">{loaded.fileName}</span>
-          ) : null}
+    <DropZone
+      accept="image/*"
+      onFile={handleFile}
+      onReject={() => setError("readError")}
+      className="flex flex-col gap-6"
+    >
+      {loaded ? (
+        <div className="flex flex-col gap-2">
+          <span className="text-sm font-medium">{t.image}</span>
+          <div className="flex flex-wrap items-center gap-3">
+            <FilePicker accept="image/*" inputLabel={t.chooseFileLabel} onFile={handleFile}>
+              {t.chooseAnother}
+            </FilePicker>
+            <span className="min-w-0 truncate text-sm text-muted-foreground">{loaded.fileName}</span>
+          </div>
         </div>
-      </div>
-
-      {error ? (
-        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
-          {t[error]}
-        </p>
       ) : null}
+
+      {error ? <Notice tone="error">{t[error]}</Notice> : null}
 
       {loaded ? (
         <>
-          <div className="flex flex-wrap gap-6">
-            <fieldset className="flex flex-col gap-2">
-              <legend className="text-sm font-medium">{t.aspectRatio}</legend>
-              <div className="flex flex-wrap gap-3">
-                {CROP_ASPECT_PRESETS.map((preset) => (
-                  <label key={preset.id} className="flex items-center gap-1.5 text-sm">
-                    <input
-                      type="radio"
-                      name="crop-aspect"
-                      value={preset.id}
-                      checked={aspect === preset.id}
-                      disabled={isAspectPresetDisabled(shape, preset.id)}
-                      onChange={() => handleAspectChange(preset.id)}
-                    />
-                    {t.aspects[preset.id]}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-
-            <fieldset className="flex flex-col gap-2">
-              <legend className="text-sm font-medium">{t.shape}</legend>
-              <div className="flex flex-wrap gap-3">
-                {CROP_SHAPE_PRESETS.map((preset) => (
-                  <label key={preset.id} className="flex items-center gap-1.5 text-sm">
-                    <input
-                      type="radio"
-                      name="crop-shape"
-                      value={preset.id}
-                      checked={shape === preset.id}
-                      onChange={() => handleShapeChange(preset.id)}
-                    />
-                    {t.shapes[preset.id]}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
+          <div className="flex flex-wrap gap-x-8 gap-y-5">
+            <ChoiceGroup
+              legend={t.aspectRatio}
+              name="crop-aspect"
+              options={CROP_ASPECT_PRESETS.map((preset) => ({
+                value: preset.id,
+                label: t.aspects[preset.id],
+                disabled: isAspectPresetDisabled(shape, preset.id),
+              }))}
+              value={aspect}
+              onChange={handleAspectChange}
+            />
+            <ChoiceGroup
+              legend={t.shape}
+              name="crop-shape"
+              options={CROP_SHAPE_PRESETS.map((preset) => ({
+                value: preset.id,
+                label: t.shapes[preset.id],
+              }))}
+              value={shape}
+              onChange={handleShapeChange}
+            />
           </div>
 
           <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
-            <div
-              className="relative inline-block max-w-full touch-none select-none"
-              onPointerMove={handlePointerMove}
-              onPointerUp={handlePointerUp}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element -- local object URL for a user-picked file, never a remote/optimizable src */}
-              <img
-                ref={imageRef}
-                src={loaded.url}
-                alt={t.imageAlt}
-                className="block max-h-[60vh] max-w-full"
-              />
-              <CropDimOverlay crop={crop} shape={shape} maskId={overlayMaskId} />
+            <div className="flex min-w-0 flex-col gap-2">
               <div
-                role="group"
-                aria-label={t.cropRegion}
-                data-handle="move"
-                onPointerDown={handlePointerDown}
-                className={`absolute cursor-move border-2 border-accent bg-transparent shadow-[0_0_0_1px_rgba(255,255,255,0.35)_inset] ${
-                  shape === "circle"
-                    ? "rounded-full"
-                    : shape === "rounded-rectangle"
-                      ? "rounded-[12%]"
-                      : ""
-                }`}
-                style={{
-                  left: `${crop.x1 * 100}%`,
-                  top: `${crop.y1 * 100}%`,
-                  width: `${(crop.x2 - crop.x1) * 100}%`,
-                  height: `${(crop.y2 - crop.y1) * 100}%`,
-                }}
+                className="relative inline-block max-w-full touch-none select-none"
+                onPointerMove={handlePointerMove}
+                onPointerUp={handlePointerUp}
               >
-                {CORNER_HANDLES.map((handle) => (
-                  <div
-                    key={handle.id}
-                    role="button"
-                    tabIndex={0}
-                    aria-label={t.resizeHandles[handle.id]}
-                    data-handle={handle.id}
-                    onPointerDown={handlePointerDown}
-                    className={`absolute h-4 w-4 rounded-full border-2 border-accent bg-background shadow-sm ${handle.className}`}
-                  />
-                ))}
-                {!aspectRatio
-                  ? EDGE_HANDLES.map((handle) => (
-                      <div
-                        key={handle.id}
-                        role="button"
-                        tabIndex={0}
-                        aria-label={t.resizeHandles[handle.id]}
-                        data-handle={handle.id}
-                        onPointerDown={handlePointerDown}
-                        className={`absolute h-4 w-4 rounded-full border-2 border-accent bg-background shadow-sm ${handle.className}`}
-                      />
-                    ))
-                  : null}
+                {/* eslint-disable-next-line @next/next/no-img-element -- local object URL for a user-picked file, never a remote/optimizable src */}
+                <img
+                  ref={imageRef}
+                  src={loaded.url}
+                  alt={t.imageAlt}
+                  className="block max-h-[60vh] max-w-full"
+                />
+                <CropDimOverlay crop={crop} shape={shape} maskId={overlayMaskId} />
+                <div
+                  role="group"
+                  aria-label={t.cropRegion}
+                  aria-describedby={keyboardHintId}
+                  tabIndex={0}
+                  data-handle="move"
+                  onPointerDown={handlePointerDown}
+                  onKeyDown={handleKeyDown}
+                  className={`absolute cursor-move border-2 border-accent bg-transparent shadow-[0_0_0_1px_rgba(255,255,255,0.35)_inset] ${
+                    shape === "circle"
+                      ? "rounded-full"
+                      : shape === "rounded-rectangle"
+                        ? "rounded-[12%]"
+                        : ""
+                  }`}
+                  style={{
+                    left: `${crop.x1 * 100}%`,
+                    top: `${crop.y1 * 100}%`,
+                    width: `${(crop.x2 - crop.x1) * 100}%`,
+                    height: `${(crop.y2 - crop.y1) * 100}%`,
+                  }}
+                >
+                  {CORNER_HANDLES.map((handle) => (
+                    <div
+                      key={handle.id}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={t.resizeHandles[handle.id]}
+                      aria-describedby={keyboardHintId}
+                      data-handle={handle.id}
+                      onPointerDown={handlePointerDown}
+                      onKeyDown={handleKeyDown}
+                      className={`${HANDLE_CLASS} ${handle.className}`}
+                    />
+                  ))}
+                  {!aspectRatio
+                    ? EDGE_HANDLES.map((handle) => (
+                        <div
+                          key={handle.id}
+                          role="button"
+                          tabIndex={0}
+                          aria-label={t.resizeHandles[handle.id]}
+                          aria-describedby={keyboardHintId}
+                          data-handle={handle.id}
+                          onPointerDown={handlePointerDown}
+                          onKeyDown={handleKeyDown}
+                          className={`${HANDLE_CLASS} ${handle.className}`}
+                        />
+                      ))
+                    : null}
+                </div>
               </div>
+              <p id={keyboardHintId} className={HINT_CLASS}>
+                {t.cropKeyboardHint}
+              </p>
             </div>
 
             <div className="flex w-full shrink-0 flex-col gap-2 lg:w-56">
               <span className="text-sm font-medium">{t.preview}</span>
-              <p className="text-xs text-foreground/60">{t.previewHint}</p>
-              <div
-                className="flex min-h-32 items-center justify-center rounded-default border border-border p-3"
-                style={{
-                  backgroundImage:
-                    "linear-gradient(45deg, #e4e4e7 25%, transparent 25%, transparent 75%, #e4e4e7 75%, #e4e4e7), linear-gradient(45deg, #e4e4e7 25%, transparent 25%, transparent 75%, #e4e4e7 75%, #e4e4e7)",
-                  backgroundSize: "16px 16px",
-                  backgroundPosition: "0 0, 8px 8px",
-                }}
-              >
+              <p className={HINT_CLASS}>{t.previewHint}</p>
+              <div className="flex min-h-32 items-center justify-center rounded-default border border-border bg-checkerboard p-3">
                 {previewUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element -- live canvas export preview
                   <img
@@ -440,25 +444,26 @@ export default function ImageCropTool() {
                     className="max-h-48 max-w-full object-contain"
                   />
                 ) : (
-                  <span className="text-xs text-foreground/50">{t.previewUpdating}</span>
+                  <span className={HINT_CLASS}>{t.previewUpdating}</span>
                 )}
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={handleDownload}
-              className="rounded-default bg-accent px-4 py-2 text-sm font-medium text-white transition hover:opacity-90"
-            >
+          <div className="flex flex-wrap items-center gap-3">
+            <Button variant="primary" onClick={handleDownload}>
+              <DownloadIcon />
               {t.download}
-            </button>
-            {downloaded ? <span className="text-sm text-foreground/70">{t.downloaded}</span> : null}
+            </Button>
+            {downloaded ? <Notice tone="success">{t.downloaded}</Notice> : null}
           </div>
         </>
       ) : (
-        <p className="text-sm text-foreground/70">{t.empty}</p>
+        <DropPrompt message={t.empty}>
+          <FilePicker accept="image/*" inputLabel={t.chooseFileLabel} onFile={handleFile} variant="primary">
+            {t.choose}
+          </FilePicker>
+        </DropPrompt>
       )}
 
       {/*
@@ -466,7 +471,7 @@ export default function ImageCropTool() {
         uploaded" is the site-wide promise; that reloading destroys work
         you have not downloaded is specific to this tool.
       */}
-      <p className="text-xs text-foreground/50">{t.reloadWarning}</p>
-    </div>
+      <p className={HINT_CLASS}>{t.reloadWarning}</p>
+    </DropZone>
   );
 }

@@ -30,7 +30,7 @@ export default function CvBuilderTool() {
   if (!isClient) {
     return (
       <div className="flex min-h-96 items-center justify-center rounded-default border border-border">
-        <p className="text-sm text-foreground/60">{t.loading}</p>
+        <p className="text-sm text-muted-foreground">{t.loading}</p>
       </div>
     );
   }

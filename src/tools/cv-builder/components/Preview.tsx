@@ -96,7 +96,7 @@ export const Preview = memo(function Preview({
 
   return (
     <div ref={viewportRef} className="flex w-full flex-col gap-2">
-      <p className="text-xs text-foreground/60" aria-live="polite">
+      <p className="text-xs text-muted-foreground" aria-live="polite">
         {t.pageCount(pages)}
         {pages > 1 ? t.breaksHint : ""}
       </p>
@@ -105,7 +105,7 @@ export const Preview = memo(function Preview({
         style={{ width: geometry.width * scale, height: layout.height * scale }}
       >
         <div
-          className={`absolute left-0 top-0 origin-top-left bg-white shadow-[0_1px_3px_rgb(0_0_0/0.12),0_8px_24px_-12px_rgb(0_0_0/0.25)] transition-opacity duration-200 motion-reduce:transition-none ${
+          className={`absolute left-0 top-0 origin-top-left bg-paper shadow-[0_1px_3px_rgb(0_0_0/0.12),0_8px_24px_-12px_rgb(0_0_0/0.25)] transition-opacity duration-200 motion-reduce:transition-none ${
             stale ? "opacity-80" : "opacity-100"
           }`}
           style={{ width: geometry.width, height: layout.height, transform: `scale(${scale})` }}
@@ -122,10 +122,14 @@ export const Preview = memo(function Preview({
             <div
               key={y}
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 border-t-2 border-dashed border-rose-500/70"
+              // Drawn on the always-white page, so these colours must not
+              // follow the site theme the way the tokens do.
+              // eslint-disable-next-line no-restricted-syntax
+              className="pointer-events-none absolute inset-x-0 border-t-2 border-dashed border-rose-600/70"
               style={{ top: y }}
             >
-              <span className="absolute right-2 top-1 rounded bg-rose-500 px-1.5 py-0.5 text-[11px] font-semibold text-white">
+              {/* eslint-disable-next-line no-restricted-syntax -- on the white page, see above */}
+              <span className="absolute right-2 top-1 rounded bg-rose-600 px-1.5 py-0.5 text-[11px] font-semibold text-white">
                 {t.pageMarker(index + 2)}
               </span>
             </div>

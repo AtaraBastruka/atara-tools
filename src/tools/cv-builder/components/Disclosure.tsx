@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { ChevronIcon } from "./ui";
+import { ChevronIcon } from "@/components/ui/icons";
 
 /**
  * A collapsible card following the ARIA accordion pattern: a heading that
@@ -45,14 +45,14 @@ export function Disclosure({
             aria-expanded={expanded}
             aria-controls={bodyId}
             onClick={onToggle}
-            className="flex w-full min-w-0 items-center gap-2.5 rounded-default px-2 py-1.5 text-left transition hover:bg-foreground/5 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent pointer-coarse:py-2.5"
+            className="flex w-full min-w-0 items-center gap-2.5 rounded-default px-2 py-1.5 text-left transition-colors hover:bg-surface focus-visible:outline-offset-1 pointer-coarse:py-2.5"
           >
             <ChevronIcon
-              className={`text-foreground/50 transition-transform duration-200 motion-reduce:transition-none ${expanded ? "" : "-rotate-90"}`}
+              className={`text-muted-foreground transition-transform duration-200 motion-reduce:transition-none ${expanded ? "" : "-rotate-90"}`}
             />
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="truncate text-sm font-semibold">{title}</span>
-              {summary ? <span className="truncate text-xs font-normal text-foreground/60">{summary}</span> : null}
+              {summary ? <span className="truncate text-xs font-normal text-muted-foreground">{summary}</span> : null}
             </span>
             {badge}
           </button>

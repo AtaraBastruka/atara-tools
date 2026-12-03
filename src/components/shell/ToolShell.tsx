@@ -31,7 +31,7 @@ export function ToolShell({
       <header className={`mx-auto flex w-full ${width} flex-col gap-3 sm:flex-row sm:items-start sm:justify-between`}>
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-          <p className="mt-1 max-w-xl text-sm text-foreground/70">{description}</p>
+          <p className="mt-1.5 max-w-xl text-sm text-muted-foreground">{description}</p>
         </div>
         {actions ? (
           <div className="flex shrink-0 items-center gap-2">{actions}</div>

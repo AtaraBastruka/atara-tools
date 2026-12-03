@@ -40,7 +40,7 @@ export function LanguageSwitcher() {
               className={`flex min-w-9 items-center justify-center rounded-[calc(var(--radius)_-_2px)] px-2 py-1 font-medium transition pointer-coarse:min-h-11 pointer-coarse:min-w-11 ${
                 isCurrent
                   ? "bg-foreground/10 text-foreground"
-                  : "text-foreground/60 hover:bg-foreground/5 hover:text-foreground"
+                  : "text-muted-foreground hover:bg-surface hover:text-foreground"
               }`}
             >
               {target.toUpperCase()}

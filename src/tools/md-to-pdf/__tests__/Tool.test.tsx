@@ -177,4 +177,15 @@ describe("math", () => {
 
     expect(previewSrcDoc()).not.toContain("/*katex-styles*/");
   });
+
+  it("opens a Markdown file dropped anywhere on the tool", async () => {
+    render(<MdToPdfTool />);
+    const file = new File(["# Dropped notes\n\nHello."], "notes.md", { type: "" });
+    const zone = screen.getByLabelText("Markdown").closest("div.relative") as HTMLElement;
+
+    fireEvent.drop(zone, { dataTransfer: { types: ["Files"], files: [file] } });
+    await waitFor(() =>
+      expect((screen.getByLabelText("Markdown") as HTMLTextAreaElement).value).toContain("# Dropped notes"),
+    );
+  });
 });

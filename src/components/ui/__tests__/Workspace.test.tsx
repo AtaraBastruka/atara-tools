@@ -1,0 +1,49 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { LocaleProvider } from "@/i18n/LocaleProvider";
+import { Workspace } from "../Workspace";
+
+// jsdom applies no stylesheet, so which pane a phone shows is read from the
+// `hidden` class Workspace toggles (wide screens override it with lg:block).
+const paneOf = (text: string) => screen.getByText(text).parentElement as HTMLElement;
+
+describe("Workspace", () => {
+  it("renders the toolbar, the editor and the preview", () => {
+    render(<Workspace toolbar={<p>Settings</p>} editor={<p>Form</p>} preview={<p>Result</p>} />);
+
+    expect(screen.getByText("Settings")).toBeInTheDocument();
+    expect(screen.getByText("Form")).toBeInTheDocument();
+    expect(screen.getByText("Result")).toBeInTheDocument();
+  });
+
+  it("shows one pane at a time on small screens, switched by Edit / Preview", () => {
+    render(<Workspace editor={<p>Form</p>} preview={<p>Result</p>} />);
+    const edit = screen.getByRole("button", { name: "Edit" });
+    const preview = screen.getByRole("button", { name: "Preview" });
+
+    expect(screen.getByRole("group", { name: "Show" })).toBeInTheDocument();
+    expect(edit).toHaveAttribute("aria-pressed", "true");
+    expect(paneOf("Form")).not.toHaveClass("hidden");
+    // The preview sits in the sticky wrapper inside its pane.
+    expect(paneOf("Result").parentElement).toHaveClass("hidden");
+
+    fireEvent.click(preview);
+    expect(preview).toHaveAttribute("aria-pressed", "true");
+    expect(paneOf("Form")).toHaveClass("hidden");
+    expect(paneOf("Result").parentElement).not.toHaveClass("hidden");
+    // Both stay mounted, so a preview keeps its state across switches.
+    expect(screen.getByText("Form")).toBeInTheDocument();
+  });
+
+  it("labels the switch in Spanish on a Spanish page", () => {
+    render(
+      <LocaleProvider locale="es">
+        <Workspace editor={<p>Formulario</p>} preview={<p>Resultado</p>} />
+      </LocaleProvider>,
+    );
+
+    expect(screen.getByRole("group", { name: "Mostrar" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Editar" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Vista previa" })).toBeInTheDocument();
+  });
+});

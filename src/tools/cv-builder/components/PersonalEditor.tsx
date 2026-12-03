@@ -8,7 +8,8 @@ import type { PersonalInfo } from "../model";
 import { PHOTO_ACCEPT, PhotoError, readPhoto } from "../photo";
 import { Disclosure } from "./Disclosure";
 import { useEditorActions } from "./editor-context";
-import { BUTTON_CLASS, Field, INPUT_CLASS } from "./ui";
+import { Button } from "@/components/ui/Button";
+import { Field, HINT_CLASS, INPUT_CLASS } from "@/components/ui/Field";
 
 export const PERSONAL_CARD_ID = "personal";
 
@@ -60,7 +61,7 @@ function PhotoField({ photo }: { photo: string | null }) {
 
   return (
     <div className="flex items-start gap-4 rounded-default border border-dashed border-border p-3 sm:col-span-2">
-      <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-foreground/5 text-foreground/40">
+      <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-surface text-muted-foreground">
         {photo ? (
           // A local data URL thumbnail — next/image adds nothing for it.
           // eslint-disable-next-line @next/next/no-img-element
@@ -75,7 +76,7 @@ function PhotoField({ photo }: { photo: string | null }) {
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <div>
           <p className="text-sm font-medium">{t.label}</p>
-          <p className="text-xs text-foreground/60">{t.hint}</p>
+          <p className={HINT_CLASS}>{t.hint}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <input
@@ -87,17 +88,15 @@ function PhotoField({ photo }: { photo: string | null }) {
             tabIndex={-1}
             aria-label={t.choose}
           />
-          <button type="button" className={BUTTON_CLASS} onClick={() => inputRef.current?.click()} disabled={busy}>
+          <Button onClick={() => inputRef.current?.click()} disabled={busy}>
             {busy ? t.processing : photo ? t.change : t.add}
-          </button>
+          </Button>
           {photo ? (
-            <button type="button" className={BUTTON_CLASS} onClick={() => dispatch({ type: "personal", patch: { photo: null } })}>
-              {t.remove}
-            </button>
+            <Button onClick={() => dispatch({ type: "personal", patch: { photo: null } })}>{t.remove}</Button>
           ) : null}
         </div>
         {error ? (
-          <p role="alert" className="text-xs text-red-600 dark:text-red-400">
+          <p role="alert" className="text-xs text-danger">
             {error}
           </p>
         ) : null}

@@ -8,4 +8,5 @@ export const mdToPdfManifest: ToolManifest = {
     es: "Convierte un archivo Markdown en un PDF con texto real y seleccionable. Elige el tamaño de página, los márgenes y la tipografía, y guárdalo.",
   },
   category: "content",
+  layout: "wide",
 };

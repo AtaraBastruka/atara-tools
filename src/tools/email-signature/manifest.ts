@@ -8,4 +8,5 @@ export const emailSignatureManifest: ToolManifest = {
     es: "Crea una firma de correo con tus propios colores, logotipo y datos. Cópiala como HTML compatible con el correo o descárgala como PNG.",
   },
   category: "content",
+  layout: "wide",
 };

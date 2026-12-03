@@ -39,21 +39,37 @@ Tools follow one explicit convention — no auto-discovery magic:
 1. Create a folder under `src/tools/<slug>/` with:
    - `manifest.ts` — exports a `ToolManifest`: `slug`; `title` and
      `description`, one per language (`{ en: "…", es: "…" }`);
-     `category`; and optionally `layout: "wide"` for tools that need
-     side-by-side panes, like an editor next to a live preview.
+     `category`; and optionally `layout: "wide"` (see step 2).
    - `Tool.tsx` — a default-exported React component. It renders inside a
-     shared `ToolShell` (title/description/action bar) and owns its own
-     content area fully — no imposed API beyond that.
+     shared `ToolShell` (title and description) and owns its content area.
    - `messages.ts` — every string the tool shows, in every language (see
      [Languages](#languages)).
-2. Add one entry to `src/lib/tools-registry.ts`'s `TOOLS` array, loading the
+2. Pick one of the two layouts, so a new tool looks and behaves like the
+   ones beside it:
+   - **Single column** (default): input → options → result → the one
+     primary action. Image Crop and SVG Convert are the reference.
+   - **Editor + preview** (`layout: "wide"`): render a `<Workspace>` from
+     `src/components/ui/Workspace.tsx` with a `toolbar` (document settings
+     and actions), an `editor` and a `preview`. It handles the side-by-side
+     panes, the sticky preview and the Edit / Preview switch on phones.
+     CV Builder, Markdown to PDF and Email Signature use it.
+
+   Build the UI from `src/components/ui/` (`Button`, `Field` and
+   `INPUT_CLASS`, `ChoiceGroup`, `Checkbox`, `FilePicker`, `Notice`,
+   `Dialog`, `FitToWidth`…) and colour it only with the design tokens in
+   `src/app/globals.css` (`text-muted-foreground`, `bg-surface`,
+   `border-input`, `text-danger`…). Lint rejects raw palette colours, and
+   a test checks every token pair for WCAG AA contrast in both themes. If
+   a tool needs something the shared set lacks, add it there, not in the
+   tool's folder.
+3. Add one entry to `src/lib/tools-registry.ts`'s `TOOLS` array, loading the
    tool via a **literal** dynamic `import()` path (never interpolate a slug
    into `import()` — that keeps the module graph closed to arbitrary
    strings and keeps each tool's JS in its own chunk, unfetched until a
    user opens it).
-3. The tool's category appears in the catalog/nav automatically once it has
+4. The tool's category appears in the catalog/nav automatically once it has
    at least one tool; categories with zero tools never render.
-4. Only if the tool needs a *new* category: add it to `ToolCategory` in
+5. Only if the tool needs a *new* category: add it to `ToolCategory` in
    `src/lib/types.ts`, then to `CATEGORY_LABELS` (one label per language)
    and `CATEGORY_ORDER` in the registry. The label map is a
    `Record<ToolCategory, Localized<string>>`, so TypeScript will point at

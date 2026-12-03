@@ -28,6 +28,8 @@ export const imageCropMessages = defineMessages({
     } satisfies Record<CropShapePresetId, string>,
     imageAlt: "Selected for cropping",
     cropRegion: "Crop region",
+    cropKeyboardHint:
+      "Drag the frame or its handles. With a keyboard, focus the frame or a handle and use the arrow keys; hold Shift for bigger steps.",
     resizeHandles: {
       nw: "Resize crop from top-left",
       ne: "Resize crop from top-right",
@@ -73,6 +75,8 @@ export const imageCropMessages = defineMessages({
     },
     imageAlt: "Imagen seleccionada para recortar",
     cropRegion: "Área de recorte",
+    cropKeyboardHint:
+      "Arrastra el marco o sus controladores. Con el teclado, enfoca el marco o un controlador y usa las flechas; mantén Mayús para pasos más grandes.",
     resizeHandles: {
       nw: "Ajustar el recorte desde la esquina superior izquierda",
       ne: "Ajustar el recorte desde la esquina superior derecha",

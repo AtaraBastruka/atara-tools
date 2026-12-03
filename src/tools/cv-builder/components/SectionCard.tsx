@@ -21,18 +21,10 @@ import { Disclosure } from "./Disclosure";
 import { useEditorActions } from "./editor-context";
 import { EntryEditor } from "./EntryEditor";
 import { RichTextField } from "./RichTextField";
-import {
-  ArrowDownIcon,
-  ArrowUpIcon,
-  BUTTON_CLASS,
-  EyeIcon,
-  EyeOffIcon,
-  Field,
-  IconButton,
-  INPUT_CLASS,
-  PlusIcon,
-  TrashIcon,
-} from "./ui";
+import { Button } from "@/components/ui/Button";
+import { Field, HINT_CLASS, INPUT_CLASS } from "@/components/ui/Field";
+import { IconButton } from "@/components/ui/IconButton";
+import { ArrowDownIcon, ArrowUpIcon, EyeIcon, EyeOffIcon, PlusIcon, TrashIcon } from "@/components/ui/icons";
 
 /** One-line description of a collapsed section's contents. */
 function summarize(section: Section, t: CvMessages): string {
@@ -126,10 +118,10 @@ function EntriesBody({
         </ul>
       ) : null}
 
-      <button type="button" className={`${BUTTON_CLASS} self-start`} onClick={addEntry}>
+      <Button className="self-start" onClick={addEntry}>
         <PlusIcon />
         {t.section.add(labels.noun)}
-      </button>
+      </Button>
     </>
   );
 }
@@ -183,7 +175,7 @@ const ItemRow = memo(function ItemRow({
   }
 
   return (
-    <li className="grid gap-3 rounded-default border border-border bg-foreground/[0.02] p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_auto] sm:items-start">
+    <li className="grid gap-3 rounded-default border border-border bg-surface/60 p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_auto] sm:items-start">
       <Field label={labelText}>
         <input
           value={item.label}
@@ -241,9 +233,8 @@ function ItemsBody({ section, focusId }: { section: ItemsSection; focusId: strin
           ))}
         </ul>
       ) : null}
-      <button
-        type="button"
-        className={`${BUTTON_CLASS} self-start`}
+      <Button
+        className="self-start"
         onClick={() => {
           const item = createItem();
           dispatch({ type: "item/add", sectionId: section.id, item });
@@ -252,7 +243,7 @@ function ItemsBody({ section, focusId }: { section: ItemsSection; focusId: strin
       >
         <PlusIcon />
         {t.section.add(labels.noun)}
-      </button>
+      </Button>
     </>
   );
 }
@@ -299,7 +290,7 @@ export const SectionCard = memo(function SectionCard({
         muted={section.hidden}
         badge={
           section.hidden ? (
-            <span className="shrink-0 rounded-full border border-border px-2 py-0.5 text-[11px] font-medium text-foreground/70">
+            <span className="shrink-0 rounded-full border border-border px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
               {t.section.hidden}
             </span>
           ) : null
@@ -339,7 +330,7 @@ export const SectionCard = memo(function SectionCard({
               onChange={(event) => dispatch({ type: "section/update", sectionId, patch: { title: event.target.value } })}
               className={INPUT_CLASS}
             />
-            <span className="text-xs text-foreground/60">
+            <span className={HINT_CLASS}>
               {defaultTitle ? t.section.titleHint(defaultTitle) : t.section.kindName[section.kind]}
             </span>
           </div>

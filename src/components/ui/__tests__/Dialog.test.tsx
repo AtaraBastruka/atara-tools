@@ -89,4 +89,41 @@ describe("Dialog", () => {
     fireEvent.keyDown(document, { key: "Escape" });
     expect(trigger).toHaveFocus();
   });
+
+  it("keeps Tab inside the dialog, wrapping at both ends", () => {
+    render(
+      <div>
+        <button>Behind</button>
+        <Dialog open onClose={vi.fn()} title="Trap">
+          <input aria-label="Name" />
+          <button>Save</button>
+        </Dialog>
+      </div>,
+    );
+    const close = screen.getByRole("button", { name: /close dialog/i });
+    const save = screen.getByRole("button", { name: "Save" });
+
+    save.focus();
+    fireEvent.keyDown(document, { key: "Tab" });
+    expect(close).toHaveFocus();
+
+    fireEvent.keyDown(document, { key: "Tab", shiftKey: true });
+    expect(save).toHaveFocus();
+  });
+
+  it("stops the page behind it from scrolling while open", () => {
+    const { rerender } = render(
+      <Dialog open onClose={vi.fn()} title="Scroll">
+        <p>Content</p>
+      </Dialog>,
+    );
+    expect(document.body.style.overflow).toBe("hidden");
+
+    rerender(
+      <Dialog open={false} onClose={vi.fn()} title="Scroll">
+        <p>Content</p>
+      </Dialog>,
+    );
+    expect(document.body.style.overflow).toBe("");
+  });
 });

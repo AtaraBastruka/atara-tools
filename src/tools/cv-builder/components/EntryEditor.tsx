@@ -8,7 +8,9 @@ import type { Entry, EntryFields, YearMonth } from "../model";
 import { Disclosure } from "./Disclosure";
 import { useEditorActions } from "./editor-context";
 import { RichTextField } from "./RichTextField";
-import { ArrowDownIcon, ArrowUpIcon, Field, IconButton, INPUT_CLASS, TrashIcon } from "./ui";
+import { Field, INPUT_CLASS } from "@/components/ui/Field";
+import { IconButton } from "@/components/ui/IconButton";
+import { ArrowDownIcon, ArrowUpIcon, TrashIcon } from "@/components/ui/icons";
 
 function YearMonthField({
   legend,
@@ -100,7 +102,7 @@ export const EntryEditor = memo(function EntryEditor({
   }
 
   return (
-    <li className="rounded-default border border-border bg-foreground/[0.02]">
+    <li className="rounded-default border border-border bg-surface/60">
       <Disclosure
         id={entryId}
         level={4}
@@ -160,7 +162,7 @@ export const EntryEditor = memo(function EntryEditor({
                     type="checkbox"
                     checked={entry.current}
                     onChange={(event) => update({ current: event.target.checked })}
-                    className="size-4 accent-[var(--accent)]"
+                    className="size-4 accent-accent"
                   />
                   {labels.current}
                 </label>

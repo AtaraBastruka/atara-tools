@@ -40,6 +40,7 @@ export const messages = defineMessages({
     downloadLegend: "Download as an image — these settings change the file, not the preview",
     downloadPng: "Download PNG",
     pngScaleWidth: (width: number) => `${width}px wide`,
+    pngScale: "PNG scale",
     transparentEdges: "Transparent edges",
     exportSize: (scale: number, exportWidth: number, displayWidth: number) =>
       `${scale}× exports at ${exportWidth}px wide. Set it to display at ${displayWidth}px in your mail client: shown any smaller, the text shrinks with it.`,
@@ -52,6 +53,7 @@ export const messages = defineMessages({
     htmlCopied: "HTML code copied.",
     htmlCopyFailed: "Copying failed — your browser blocked clipboard access.",
     fileReadFailed: "That file couldn't be read. Try a different image.",
+    dropLogo: "Drop to use as the logo",
     logoLoadFailed:
       "The logo couldn't be loaded for the PNG. A hosted logo needs to allow cross-origin requests — upload the file instead.",
     pngDownloaded: (scale: number) => `PNG downloaded at ${scale}×.`,
@@ -130,6 +132,7 @@ export const messages = defineMessages({
     downloadLegend: "Descargar como imagen: estas opciones cambian el archivo, no la vista previa",
     downloadPng: "Descargar PNG",
     pngScaleWidth: (width: number) => `${width} px de ancho`,
+    pngScale: "Escala del PNG",
     transparentEdges: "Bordes transparentes",
     exportSize: (scale: number, exportWidth: number, displayWidth: number) =>
       `Con ${scale}× se exporta a ${exportWidth} px de ancho. En tu cliente de correo, muéstrala a ${displayWidth} px: si se ve más pequeña, el texto se achica con ella.`,
@@ -142,6 +145,7 @@ export const messages = defineMessages({
     htmlCopied: "Código HTML copiado.",
     htmlCopyFailed: "No se pudo copiar: tu navegador bloqueó el acceso al portapapeles.",
     fileReadFailed: "No se pudo leer ese archivo. Intenta con otra imagen.",
+    dropLogo: "Suelta para usarla como logotipo",
     logoLoadFailed:
       "No se pudo cargar el logotipo para el PNG. Un logotipo alojado en otro sitio debe permitir solicitudes de origen cruzado (CORS); elige el archivo desde tu dispositivo.",
     pngDownloaded: (scale: number) => `PNG descargado a ${scale}×.`,

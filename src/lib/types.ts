@@ -12,9 +12,12 @@ export interface ToolManifest {
   description: Localized<string>;
   category: ToolCategory;
   /**
-   * Content width inside ToolShell. "default" is a reading-width column;
-   * "wide" is for tools that need side-by-side panes (e.g. an editor next
-   * to a live page preview). Omitted means "default".
+   * Which of the two tool layouts this is. Omitted means "default".
+   * - "default": one reading-width column — pick an input, set options,
+   *   get a result (image crop, SVG convert, password generator).
+   * - "wide": an editor next to a live preview of the result, built with
+   *   the shared <Workspace> from src/components/ui/Workspace.tsx (CV
+   *   Builder, Markdown to PDF, Email Signature).
    */
   layout?: ToolLayout;
 }

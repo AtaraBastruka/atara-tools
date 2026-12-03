@@ -81,6 +81,19 @@ function pageWidth(pageSize: PageSize): string {
 }
 
 /**
+ * The page width in CSS pixels (96 per inch). The on-screen preview lays
+ * the page out at exactly this width and scales the result to fit, so a
+ * narrow screen shows the real line length smaller rather than reflowing
+ * the text to a measure the PDF will never have.
+ */
+export function pageWidthPx(pageSize: PageSize): number {
+  const match = /^([\d.]+)(mm|in)$/.exec(pageWidth(pageSize));
+  if (!match) throw new Error(`Unsupported page width: ${pageWidth(pageSize)}`);
+  const value = Number(match[1]);
+  return match[2] === "in" ? value * 96 : (value * 96) / 25.4;
+}
+
+/**
  * Screen-only sheet geometry for the preview. Scoped to `@media screen` so
  * it cannot affect the printed result, which stays governed by `@page`.
  */

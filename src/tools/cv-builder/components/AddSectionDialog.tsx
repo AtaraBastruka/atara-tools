@@ -13,7 +13,8 @@ import {
   type PresetId,
   type SectionKind,
 } from "../model";
-import { Field, INPUT_CLASS, PRIMARY_BUTTON_CLASS } from "./ui";
+import { Button } from "@/components/ui/Button";
+import { Field, HINT_CLASS, INPUT_CLASS } from "@/components/ui/Field";
 
 const KINDS: readonly SectionKind[] = ["entries", "text", "items"];
 
@@ -77,10 +78,10 @@ export function AddSectionDialog({
                     <button
                       type="button"
                       onClick={() => onAddPreset(presetId)}
-                      className="flex h-full w-full flex-col gap-0.5 rounded-default border border-border p-3 text-left transition hover:border-accent hover:bg-foreground/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                      className="flex h-full w-full flex-col gap-0.5 rounded-default border border-border p-3 text-left transition-colors hover:border-input hover:bg-surface"
                     >
                       <span className="text-sm font-medium">{preset.titles[language]}</span>
-                      <span className="text-xs text-foreground/60">{messages.presetBlurbs[presetId]}</span>
+                      <span className={HINT_CLASS}>{messages.presetBlurbs[presetId]}</span>
                     </button>
                   </li>
                 );
@@ -94,7 +95,7 @@ export function AddSectionDialog({
             <h3 id={`${formId}-custom`} className="text-sm font-semibold">
               {t.custom}
             </h3>
-            <p className="text-xs text-foreground/60">{t.customHint}</p>
+            <p className={HINT_CLASS}>{t.customHint}</p>
           </div>
 
           <Field label={messages.section.titleLabel}>
@@ -107,11 +108,11 @@ export function AddSectionDialog({
               aria-invalid={showError}
               aria-describedby={showError ? errorId : undefined}
               placeholder={t.titlePlaceholder}
-              className={`${INPUT_CLASS} ${showError ? "border-red-500" : ""}`}
+              className={INPUT_CLASS}
             />
           </Field>
           {showError ? (
-            <p id={errorId} role="alert" className="-mt-2 text-xs text-red-600 dark:text-red-400">
+            <p id={errorId} role="alert" className="-mt-2 text-xs text-danger">
               {t.titleError}
             </p>
           ) : null}
@@ -122,7 +123,7 @@ export function AddSectionDialog({
               <label
                 key={option}
                 className={`flex cursor-pointer gap-3 rounded-default border p-3 transition has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent ${
-                  kind === option ? "border-accent bg-accent/5" : "border-border hover:bg-foreground/5"
+                  kind === option ? "border-accent bg-accent/5" : "border-border hover:bg-surface"
                 }`}
               >
                 <input
@@ -131,11 +132,11 @@ export function AddSectionDialog({
                   value={option}
                   checked={kind === option}
                   onChange={() => setKind(option)}
-                  className="mt-0.5 size-4 accent-[var(--accent)]"
+                  className="mt-0.5 size-4 accent-accent"
                 />
                 <span className="flex flex-col gap-0.5">
                   <span className="text-sm font-medium">{t.kinds[option].label}</span>
-                  <span className="text-xs text-foreground/60">{t.kinds[option].description}</span>
+                  <span className={HINT_CLASS}>{t.kinds[option].description}</span>
                 </span>
               </label>
             ))}
@@ -151,21 +152,21 @@ export function AddSectionDialog({
                       type="checkbox"
                       checked={fields[key]}
                       onChange={(event) => setFields((previous) => ({ ...previous, [key]: event.target.checked }))}
-                      className="mt-0.5 size-4 accent-[var(--accent)]"
+                      className="mt-0.5 size-4 accent-accent"
                     />
                     <span>
-                      {t.fieldOptions[key].label} <span className="text-foreground/60">— {t.fieldOptions[key].hint}</span>
+                      {t.fieldOptions[key].label} <span className="text-muted-foreground">— {t.fieldOptions[key].hint}</span>
                     </span>
                   </label>
                 ))}
               </div>
-              <p className="text-xs text-foreground/60">{t.fieldsLater}</p>
+              <p className={HINT_CLASS}>{t.fieldsLater}</p>
             </fieldset>
           ) : null}
 
-          <button type="submit" className={`${PRIMARY_BUTTON_CLASS} self-start`}>
+          <Button type="submit" variant="primary" className="self-start">
             {t.submit}
-          </button>
+          </Button>
         </form>
       </div>
     </Dialog>

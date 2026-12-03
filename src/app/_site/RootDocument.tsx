@@ -1,22 +1,12 @@
-import { Geist, Geist_Mono } from "next/font/google";
 import Script from "next/script";
 import { AppShell } from "@/components/shell/AppShell";
 import { LocaleProvider } from "@/i18n/LocaleProvider";
 import type { Locale } from "@/i18n/locales";
 import "../globals.css";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+import { geistMono, geistSans } from "./fonts";
 
 // Runs before hydration so a stored manual theme override (see
-// ThemeToggle.tsx) applies with no flash of the wrong theme. Falls back to
+// ThemeSwitcher.tsx) applies with no flash of the wrong theme. Falls back to
 // the `prefers-color-scheme` CSS in globals.css when no override is stored.
 const THEME_INIT_SCRIPT = `(function () {
   try {

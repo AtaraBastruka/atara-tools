@@ -8,7 +8,7 @@
  * Someone using the Spanish editor can still write an English CV.
  *
  * `**text**` inside a string marks a button name to show in bold; render
- * such strings with <RichMessage> from ./components/ui.
+ * such strings with <RichMessage> from @/components/ui/RichMessage.
  */
 
 import { defineMessages } from "@/i18n/locales";
@@ -85,7 +85,6 @@ export const cvMessages = defineMessages({
       sectionAdded: (title: string) => `Added the ${title} section.`,
     },
 
-    panes: { label: "Show", edit: "Edit", preview: "Preview" },
     sectionsHeading: "Sections",
     addSection: "Add section",
 
@@ -343,7 +342,6 @@ export const cvMessages = defineMessages({
       sectionAdded: (title: string) => `Se agregó la sección ${title}.`,
     },
 
-    panes: { label: "Mostrar", edit: "Editar", preview: "Vista previa" },
     sectionsHeading: "Secciones",
     addSection: "Agregar sección",
 
