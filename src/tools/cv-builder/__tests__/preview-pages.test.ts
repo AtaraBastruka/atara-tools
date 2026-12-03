@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PageGeometry } from "../document";
-import { estimatePageBreaks, type Block } from "../preview-pages";
+import { estimatePageBreaks, nextPreviewWidth, type Block } from "../preview-pages";
 
 // A tiny page: 100px tall with 10px margins → 80px of content per page,
 // starting at y = 10 on the continuous preview sheet.
@@ -37,5 +37,21 @@ describe("estimatePageBreaks", () => {
     const breaks = estimatePageBreaks(blocks, PAGE);
     expect(breaks.length).toBeGreaterThan(0);
     expect(breaks[0]).toBeGreaterThan(10);
+  });
+});
+
+describe("nextPreviewWidth", () => {
+  it("narrows at once, so the page never overflows", () => {
+    expect(nextPreviewWidth(600, 585)).toBe(585);
+    expect(nextPreviewWidth(600, 0)).toBe(0);
+  });
+
+  it("ignores widening by a scrollbar's width, which would loop", () => {
+    expect(nextPreviewWidth(585, 600)).toBe(585);
+  });
+
+  it("follows a real widening, and the first measurement", () => {
+    expect(nextPreviewWidth(585, 700)).toBe(700);
+    expect(nextPreviewWidth(0, 600)).toBe(600);
   });
 });

@@ -60,6 +60,23 @@ export function estimatePageBreaks(blocks: readonly Block[], geometry: PageGeome
   return breaks;
 }
 
+/** More than a classic scrollbar takes (about 15px on most systems). */
+const SCROLLBAR_ALLOWANCE = 24;
+
+/**
+ * The width the preview zooms to fit, given the one just measured.
+ *
+ * A scrollbar takes width, and the preview's height follows its width, so
+ * a preview that is just about as tall as the space for it can loop every
+ * frame: a scrollbar appears, the narrower preview fits, the scrollbar goes,
+ * the wider preview no longer fits. Narrowing always applies, so the page
+ * never overflows; widening only counts once it is more than a scrollbar
+ * could take, which ends that loop on the narrower width.
+ */
+export function nextPreviewWidth(current: number, measured: number): number {
+  return measured < current || measured - current > SCROLLBAR_ALLOWANCE ? measured : current;
+}
+
 /** Reads the blocks out of a rendered preview document. */
 export function measureBlocks(doc: Document): Block[] {
   const scrollTop = doc.defaultView?.scrollY ?? 0;

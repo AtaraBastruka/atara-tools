@@ -24,7 +24,9 @@ describe("Workspace", () => {
     expect(screen.getByRole("group", { name: "Show" })).toBeInTheDocument();
     expect(edit).toHaveAttribute("aria-pressed", "true");
     expect(paneOf("Form")).not.toHaveClass("hidden");
-    // The preview sits in the sticky wrapper inside its pane.
+    // The preview sits in the sticky wrapper inside its pane, which keeps
+    // its scrollbar's room so the preview's width never depends on it.
+    expect(paneOf("Result")).toHaveClass("lg:[scrollbar-gutter:stable]");
     expect(paneOf("Result").parentElement).toHaveClass("hidden");
 
     fireEvent.click(preview);

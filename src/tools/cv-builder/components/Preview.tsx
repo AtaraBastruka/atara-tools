@@ -4,7 +4,7 @@ import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { useMessages } from "@/i18n/LocaleProvider";
 import type { CvParts, PageGeometry } from "../document";
 import { cvMessages } from "../messages";
-import { estimatePageBreaks, measureBlocks } from "../preview-pages";
+import { estimatePageBreaks, measureBlocks, nextPreviewWidth } from "../preview-pages";
 
 /**
  * An empty shell document, loaded once. Each update then rewrites its
@@ -84,7 +84,7 @@ export const Preview = memo(function Preview({
     const viewport = viewportRef.current;
     if (!viewport || typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(([entry]) => {
-      setAvailableWidth(entry.contentRect.width);
+      setAvailableWidth((current) => nextPreviewWidth(current, entry.contentRect.width));
       remeasure();
     });
     observer.observe(viewport);

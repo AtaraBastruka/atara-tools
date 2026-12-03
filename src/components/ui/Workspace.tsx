@@ -123,7 +123,12 @@ export function Workspace({
           id={previewId}
           className={`${view === "preview" ? "block" : "hidden"} min-w-0 ${previewShown ? "lg:block" : "lg:hidden"}`}
         >
-          <div className="flex flex-col gap-3 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto lg:overscroll-contain">
+          {/* The scrollbar's room is kept even while it isn't shown. A preview
+              sized to this pane's width otherwise gets narrower when the
+              scrollbar appears, and at just the wrong height that loops every
+              frame: narrower, so it fits, so no scrollbar, so wider, so it
+              doesn't fit. */}
+          <div className="flex flex-col gap-3 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto lg:overscroll-contain lg:[scrollbar-gutter:stable]">
             {preview}
           </div>
         </div>
