@@ -12,6 +12,7 @@
  * signature, not as two different designs.
  */
 
+import { DEFAULT_LOCALE, type Locale } from "@/i18n/locales";
 import {
   type BackdropMode,
   BRAND_COLUMN_WIDTH,
@@ -201,6 +202,7 @@ export function computeSignatureLayout(
   logoAspect: number | null,
   mode: BackdropMode = "boxed",
   measure: TextMeasure = estimateTextWidth,
+  locale: Locale = DEFAULT_LOCALE,
 ): SignatureLayout {
   // Bare mode has no card to pad, so the bitmap hugs the content with
   // only a hairline of breathing room for antialiasing.
@@ -209,7 +211,9 @@ export function computeSignatureLayout(
   const margin = mode === "boxed" ? OUTER_MARGIN : 0;
   const brandWidth = brandColumnWidth(logoAspect === null ? null : data.logoWidth);
   const width = signatureCanvasWidth(mode, brandWidth);
-  const contacts = deriveContactItems(data);
+  // The contact captions are drawn from the layout, so the locale only
+  // needs to reach this one call for the PNG to match the HTML.
+  const contacts = deriveContactItems(data, locale);
   const links = parseLinks(data.links);
 
   const wrapValue = (item: ContactItem, maxWidth: number): ContactItem => ({
@@ -579,6 +583,7 @@ export async function renderSignatureBlob(
   scale: number,
   transparent: boolean,
   mode: BackdropMode = "boxed",
+  locale: Locale = DEFAULT_LOCALE,
 ): Promise<Blob> {
   const aspect = logo && logo.naturalWidth > 0 ? logo.naturalHeight / logo.naturalWidth : null;
 
@@ -590,7 +595,7 @@ export async function renderSignatureBlob(
     ctx.font = fontFor(style);
     const { tracking } = TYPE[style];
     return tracking > 0 ? trackedWidth(ctx, text, tracking) : ctx.measureText(text).width;
-  });
+  }, locale);
 
   // Resizing a canvas resets its context, so this has to precede scale().
   canvas.width = Math.round(layout.width * scale);

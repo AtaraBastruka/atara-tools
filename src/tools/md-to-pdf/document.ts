@@ -13,25 +13,28 @@
  * footer provide them instead, toggled in the print dialog.
  */
 
+import type { Locale } from "@/i18n/locales";
+
 export type PageSize = "a4" | "letter";
 export type MarginSize = "narrow" | "normal" | "wide";
 export type Typeface = "sans" | "serif";
 
+// Display names for page sizes, margins and typefaces live in messages.ts,
+// keyed by these ids, so each locale names them in its own language.
 export const PAGE_SIZES: ReadonlyArray<{
   id: PageSize;
-  label: string;
   css: string;
   /** Page width alone, used to shape the on-screen preview sheet. */
   width: string;
 }> = [
-  { id: "a4", label: "A4", css: "210mm 297mm", width: "210mm" },
-  { id: "letter", label: "Letter", css: "8.5in 11in", width: "8.5in" },
+  { id: "a4", css: "210mm 297mm", width: "210mm" },
+  { id: "letter", css: "8.5in 11in", width: "8.5in" },
 ];
 
-export const MARGIN_SIZES: ReadonlyArray<{ id: MarginSize; label: string; css: string }> = [
-  { id: "narrow", label: "Narrow", css: "12mm" },
-  { id: "normal", label: "Normal", css: "20mm" },
-  { id: "wide", label: "Wide", css: "28mm" },
+export const MARGIN_SIZES: ReadonlyArray<{ id: MarginSize; css: string }> = [
+  { id: "narrow", css: "12mm" },
+  { id: "normal", css: "20mm" },
+  { id: "wide", css: "28mm" },
 ];
 
 // No webfonts: a print job renders with locally installed faces, and a
@@ -57,6 +60,12 @@ export interface PrintOptions {
    */
   preview?: boolean;
   /**
+   * The document's language, for the PDF's metadata and for screen readers.
+   * The tool passes its UI locale: what someone writes is most likely in
+   * the language they chose for the page.
+   */
+  lang?: Locale;
+  /**
    * KaTeX stylesheet (fonts inlined) from ./math-assets. Only passed for
    * documents that contain math.
    */
@@ -69,6 +78,19 @@ function cssFor(option: PageSize | MarginSize, table: ReadonlyArray<{ id: string
 
 function pageWidth(pageSize: PageSize): string {
   return PAGE_SIZES.find((entry) => entry.id === pageSize)?.width ?? PAGE_SIZES[0].width;
+}
+
+/**
+ * The page width in CSS pixels (96 per inch). The on-screen preview lays
+ * the page out at exactly this width and scales the result to fit, so a
+ * narrow screen shows the real line length smaller rather than reflowing
+ * the text to a measure the PDF will never have.
+ */
+export function pageWidthPx(pageSize: PageSize): number {
+  const match = /^([\d.]+)(mm|in)$/.exec(pageWidth(pageSize));
+  if (!match) throw new Error(`Unsupported page width: ${pageWidth(pageSize)}`);
+  const value = Number(match[1]);
+  return match[2] === "in" ? value * 96 : (value * 96) / 25.4;
 }
 
 /**
@@ -213,6 +235,7 @@ export function buildPrintDocument({
   margin,
   typeface,
   preview = false,
+  lang = "en",
   mathStyles = "",
 }: PrintOptions): string {
   // The <title> becomes the browser's suggested PDF filename.
@@ -222,7 +245,7 @@ export function buildPrintDocument({
     : buildPrintStyles(pageSize, margin, typeface);
 
   return `<!doctype html>
-<html lang="en">
+<html lang="${lang}">
 <head>
 <meta charset="utf-8" />
 <title>${safeTitle}</title>

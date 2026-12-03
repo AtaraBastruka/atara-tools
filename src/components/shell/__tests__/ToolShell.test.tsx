@@ -30,4 +30,21 @@ describe("ToolShell", () => {
     expect(screen.getByRole("heading", { name: "No Actions" })).toBeInTheDocument();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
+
+  it("keeps a reading-width column by default and widens only when a tool opts in", () => {
+    const { rerender } = render(
+      <ToolShell title="Narrow" description="Default width.">
+        <p>Body</p>
+      </ToolShell>,
+    );
+    expect(screen.getByText("Body").parentElement).toHaveClass("max-w-3xl");
+
+    rerender(
+      <ToolShell title="Wide" description="Side-by-side panes." layout="wide">
+        <p>Body</p>
+      </ToolShell>,
+    );
+    expect(screen.getByText("Body").parentElement).toHaveClass("max-w-7xl");
+    expect(screen.getByText("Body").parentElement).not.toHaveClass("max-w-3xl");
+  });
 });

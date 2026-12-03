@@ -1,7 +1,14 @@
 "use client";
 
 import { useId, useState, useSyncExternalStore } from "react";
+import { Button } from "@/components/ui/Button";
+import { Checkbox } from "@/components/ui/Checkbox";
+import { HINT_CLASS, INPUT_CLASS } from "@/components/ui/Field";
+import { CheckIcon, ClockIcon, CopyIcon, RefreshIcon } from "@/components/ui/icons";
+import { Notice } from "@/components/ui/Notice";
+import { useMessages } from "@/i18n/LocaleProvider";
 import { generatePassword } from "./generate";
+import { passwordGeneratorMessages } from "./messages";
 import {
   getRecentsSnapshot,
   getServerRecentsSnapshot,
@@ -28,11 +35,14 @@ const DEFAULT_CHARSETS: CharsetState = {
   symbols: false,
 };
 
-const CHARSET_OPTIONS: { key: keyof CharsetState; label: string }[] = [
-  { key: "upper", label: "Uppercase (A-Z)" },
-  { key: "lower", label: "Lowercase (a-z)" },
-  { key: "digits", label: "Digits (0-9)" },
-  { key: "symbols", label: "Symbols (!@#$...)" },
+const CHARSET_OPTIONS: {
+  key: keyof CharsetState;
+  label: "charsetUpper" | "charsetLower" | "charsetDigits" | "charsetSymbols";
+}[] = [
+  { key: "upper", label: "charsetUpper" },
+  { key: "lower", label: "charsetLower" },
+  { key: "digits", label: "charsetDigits" },
+  { key: "symbols", label: "charsetSymbols" },
 ];
 
 /**
@@ -48,6 +58,7 @@ export default function PasswordGeneratorTool() {
   const [copied, setCopied] = useState(false);
   const [recentsOpen, setRecentsOpen] = useState(false);
   const resultId = useId();
+  const t = useMessages(passwordGeneratorMessages);
 
   // Server snapshot is always [] so SSR/first client render match (no
   // hydration mismatch); the real localStorage-backed list takes over once
@@ -85,18 +96,15 @@ export default function PasswordGeneratorTool() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-end">
-        <button
-          type="button"
-          onClick={() => setRecentsOpen(true)}
-          className="rounded-default border border-border px-3 py-1.5 text-sm transition hover:bg-foreground/5"
-        >
-          Recents{recents.length > 0 ? ` (${recents.length})` : ""}
-        </button>
+        <Button size="sm" variant="ghost" onClick={() => setRecentsOpen(true)}>
+          <ClockIcon />
+          {t.recentsButton(recents.length)}
+        </Button>
       </div>
 
       <div className="flex flex-col gap-2">
         <label htmlFor="password-length" className="text-sm font-medium">
-          Length: {length}
+          {t.length(length)}
         </label>
         <input
           id="password-length"
@@ -105,41 +113,39 @@ export default function PasswordGeneratorTool() {
           max={MAX_LENGTH}
           value={length}
           onChange={(event) => setLength(Number(event.target.value))}
+          className="w-full accent-accent pointer-coarse:min-h-11"
         />
       </div>
 
-      <fieldset className="flex flex-col gap-2">
-        <legend className="text-sm font-medium">Characters</legend>
-        {CHARSET_OPTIONS.map((option) => (
-          <label key={option.key} className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
+      <fieldset className="flex flex-col">
+        <legend className="pb-1 text-sm font-medium">{t.characters}</legend>
+        <div className="grid gap-x-6 sm:grid-cols-2">
+          {CHARSET_OPTIONS.map((option) => (
+            <Checkbox
+              key={option.key}
+              label={t[option.label]}
               checked={charsets[option.key]}
               onChange={() => toggleCharset(option.key)}
             />
-            {option.label}
-          </label>
-        ))}
+          ))}
+        </div>
       </fieldset>
 
-      {!hasCharsetSelected ? (
-        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
-          Select at least one character type to generate a password.
-        </p>
-      ) : null}
+      {!hasCharsetSelected ? <Notice tone="error">{t.noCharset}</Notice> : null}
 
-      <button
-        type="button"
+      <Button
+        variant="primary"
         onClick={handleGenerate}
         disabled={!hasCharsetSelected}
-        className="rounded-default bg-accent px-4 py-2 text-sm font-medium text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+        className="self-start"
       >
-        Generate
-      </button>
+        <RefreshIcon />
+        {t.generate}
+      </Button>
 
       <div className="flex flex-col gap-2">
         <label htmlFor={resultId} className="text-sm font-medium">
-          Result
+          {t.result}
         </label>
         <div className="flex gap-2">
           <input
@@ -147,26 +153,17 @@ export default function PasswordGeneratorTool() {
             type="text"
             readOnly
             value={password}
-            placeholder="Click Generate to create a password"
-            className="flex-1 rounded-default border border-border bg-transparent px-3 py-2 font-mono text-sm"
+            placeholder={t.resultPlaceholder}
+            className={`${INPUT_CLASS} min-w-0 flex-1 font-mono`}
           />
-          <button
-            type="button"
-            onClick={handleCopy}
-            disabled={!password}
-            className="rounded-default border border-border px-3 py-2 text-sm transition hover:bg-foreground/5 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {copied ? "Copied" : "Copy"}
-          </button>
+          <Button onClick={handleCopy} disabled={!password}>
+            {copied ? <CheckIcon className="text-success" /> : <CopyIcon />}
+            {copied ? t.copied : t.copy}
+          </Button>
         </div>
       </div>
 
-      <p className="text-xs text-foreground/50">
-        This only generates a value — it never encrypts, hashes, or
-        transforms anything you type, because there&apos;s nothing to type.
-        It isn&apos;t a password vault, so copy your result somewhere safe
-        once you&apos;re happy with it.
-      </p>
+      <p className={HINT_CLASS}>{t.note}</p>
 
       <RecentsDialog
         open={recentsOpen}

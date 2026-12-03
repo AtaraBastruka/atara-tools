@@ -22,6 +22,9 @@
  * That is why nothing here uses rgba().
  */
 
+import { DEFAULT_LOCALE, type Locale, type Localized } from "@/i18n/locales";
+import { signatureWords } from "./messages";
+
 export interface SignatureData {
   fullName: string;
   role: string;
@@ -185,26 +188,48 @@ export const EMPTY_SIGNATURE: SignatureData = {
 
 /**
  * Shown as `placeholder` text on each input, and loaded wholesale by the
- * "Load example" button.
+ * "Load example" button, in the page's language.
  *
  * Every value here is deliberately fictional: `example.com` and friends
  * are IANA-reserved for documentation, and 555-01xx is the reserved
- * fiction range for US phone numbers. Never put a real person, company,
- * address, or domain in here — placeholder copy gets copied.
+ * fiction range for US phone numbers (kept in Spanish too: there is no
+ * equivalent range shared across Latin America). The Spanish street is
+ * literally "Example Street". Never put a real person, company, address,
+ * or domain in here — placeholder copy gets copied.
  */
-export const EXAMPLE_SIGNATURE: SignatureData = {
-  fullName: "Alex Rivera",
-  role: "Product Designer",
-  company: "Northwind",
-  tagline: "Design & Engineering Studio",
-  logoUrl: "",
-  logoDataUrl: null,
-  logoWidth: DEFAULT_LOGO_WIDTH,
-  phone: "+1 555 0142",
-  email: "alex@example.com",
-  address: "1200 Market Street, Suite 400\nSan Francisco, CA 94102",
-  links: "example.com\nexample.org\nexample.net",
+export const EXAMPLE_SIGNATURES: Localized<SignatureData> = {
+  en: {
+    fullName: "Alex Rivera",
+    role: "Product Designer",
+    company: "Northwind",
+    tagline: "Design & Engineering Studio",
+    logoUrl: "",
+    logoDataUrl: null,
+    logoWidth: DEFAULT_LOGO_WIDTH,
+    phone: "+1 555 0142",
+    email: "alex@example.com",
+    address: "1200 Market Street, Suite 400\nSan Francisco, CA 94102",
+    links: "example.com\nexample.org\nexample.net",
+  },
+  es: {
+    fullName: "Alex Rivera",
+    // A role whose Spanish title doesn't change with gender, unlike
+    // "Diseñador/Diseñadora de producto".
+    role: "Líder de diseño",
+    company: "Northwind",
+    tagline: "Estudio de diseño e ingeniería",
+    logoUrl: "",
+    logoDataUrl: null,
+    logoWidth: DEFAULT_LOGO_WIDTH,
+    phone: "+1 555 0142",
+    email: "alex@example.com",
+    address: "Calle Ejemplo 1200, Oficina 400\nCiudad de México, CDMX",
+    links: "example.com\nexample.org\nexample.net",
+  },
 };
+
+/** The English example, which the unit tests build signatures from. */
+export const EXAMPLE_SIGNATURE: SignatureData = EXAMPLE_SIGNATURES.en;
 
 /**
  * Resolves to SF Pro on Apple Mail and iOS, Segoe UI in Outlook on
@@ -398,16 +423,20 @@ export interface ContactItem {
  * silently. A typeset label is the version that works everywhere and
  * still looks deliberate.
  */
-export function deriveContactItems(data: SignatureData): ContactItem[] {
+export function deriveContactItems(
+  data: SignatureData,
+  locale: Locale = DEFAULT_LOCALE,
+): ContactItem[] {
+  const words = signatureWords[locale];
   const items: ContactItem[] = [];
   const phone = data.phone.trim();
   const email = data.email.trim();
 
   if (phone) {
-    items.push({ label: "Phone", lines: [phone], href: `tel:${phone.replace(/[^\d+]/g, "")}` });
+    items.push({ label: words.phone, lines: [phone], href: `tel:${phone.replace(/[^\d+]/g, "")}` });
   }
   if (email) {
-    items.push({ label: "Email", lines: [email], href: `mailto:${email}` });
+    items.push({ label: words.email, lines: [email], href: `mailto:${email}` });
   }
 
   const addressLines = data.address
@@ -415,7 +444,7 @@ export function deriveContactItems(data: SignatureData): ContactItem[] {
     .map((line) => line.trim())
     .filter(Boolean);
   if (addressLines.length > 0) {
-    items.push({ label: "Address", lines: addressLines, href: null });
+    items.push({ label: words.address, lines: addressLines, href: null });
   }
 
   return items;
@@ -643,14 +672,14 @@ function linkChips(links: SignatureLink[], palette: Palette): string {
   return `<div style="padding-top:${METRICS.chipsGap}px;">${TABLE_OPEN}${rows.join("")}</table></div>`;
 }
 
-function brandColumn(data: SignatureData, palette: Palette): string {
+function brandColumn(data: SignatureData, palette: Palette, locale: Locale): string {
   const logoSrc = resolveLogoSrc(data);
   const width = clampLogoWidth(data.logoWidth);
   const company = data.company.trim();
   const tagline = data.tagline.trim();
 
   const mark = logoSrc
-    ? `<img src="${escapeHtml(logoSrc)}" alt="${escapeHtml(company || "Logo")}" width="${width}" style="display:block;margin:0 auto;border:0;outline:none;text-decoration:none;width:${width}px;max-width:100%;height:auto;" />`
+    ? `<img src="${escapeHtml(logoSrc)}" alt="${escapeHtml(company || signatureWords[locale].logoAlt)}" width="${width}" style="display:block;margin:0 auto;border:0;outline:none;text-decoration:none;width:${width}px;max-width:100%;height:auto;" />`
     : company
       ? `<div style="font-family:${FONT_STACK};font-size:${TYPE.company.size}px;line-height:${TYPE.company.line}px;font-weight:${TYPE.company.weight};letter-spacing:${TYPE.company.tracking}px;color:${palette.text};">${escapeHtml(company)}</div>`
       : "";
@@ -669,7 +698,7 @@ function brandColumn(data: SignatureData, palette: Palette): string {
   return `${mark}${rule}${taglineBlock}`;
 }
 
-function detailsColumn(data: SignatureData, palette: Palette): string {
+function detailsColumn(data: SignatureData, palette: Palette, locale: Locale): string {
   const name = data.fullName.trim();
   const role = data.role.trim();
 
@@ -681,7 +710,7 @@ function detailsColumn(data: SignatureData, palette: Palette): string {
     : "";
 
   const links = parseLinks(data.links);
-  const contacts = contactGrid(deriveContactItems(data), palette);
+  const contacts = contactGrid(deriveContactItems(data, locale), palette);
   const contactsBlock = contacts
     ? `<div style="padding-top:${nameBlock || roleBlock ? METRICS.contactsGap : 0}px;">${contacts}</div>`
     : "";
@@ -719,12 +748,15 @@ function cardBackground(palette: Palette): string {
 /**
  * The full pasteable signature. This exact string is what the preview
  * renders and what "Copy signature" puts on the clipboard — there is no
- * second, prettier code path for the preview.
+ * second, prettier code path for the preview. `locale` only picks the
+ * generator's own words (contact captions, logo alt text); what the person
+ * typed is never translated.
  */
 export function buildSignatureHtml(
   data: SignatureData,
   palette: Palette,
   mode: BackdropMode = "boxed",
+  locale: Locale = DEFAULT_LOCALE,
 ): string {
   // Bare mode paints nothing and reserves no padding: the signature has
   // to sit flush against whatever the mail client puts behind it, the
@@ -744,9 +776,9 @@ export function buildSignatureHtml(
     // Both columns carry an explicit width. Without one, mail clients
     // (and the preview container) collapse the table to whatever space
     // happens to be available, which squeezes the contact grid.
-    `<td width="${brandWidth}" valign="middle" align="center" style="width:${brandWidth}px;padding-right:${METRICS.columnGap}px;">${brandColumn(data, palette)}</td>`,
+    `<td width="${brandWidth}" valign="middle" align="center" style="width:${brandWidth}px;padding-right:${METRICS.columnGap}px;">${brandColumn(data, palette, locale)}</td>`,
     dividerCell(palette),
-    `<td width="${DETAILS_COLUMN_WIDTH}" valign="middle" style="width:${DETAILS_COLUMN_WIDTH}px;padding-left:${METRICS.columnGap}px;">${detailsColumn(data, palette)}</td>`,
+    `<td width="${DETAILS_COLUMN_WIDTH}" valign="middle" style="width:${DETAILS_COLUMN_WIDTH}px;padding-left:${METRICS.columnGap}px;">${detailsColumn(data, palette, locale)}</td>`,
     "</tr>",
     "</table>",
     "</td>",

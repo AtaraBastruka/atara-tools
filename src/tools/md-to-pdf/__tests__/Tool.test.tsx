@@ -6,7 +6,7 @@ import MdToPdfTool from "../Tool";
 // implement. Mocking this seam keeps the component's own behaviour testable
 // without asserting on a DOM API that isn't there.
 const printDocument = vi.hoisted(() =>
-  vi.fn((_html: string) => Promise.resolve()),
+  vi.fn<(html: string) => Promise<void>>(() => Promise.resolve()),
 );
 vi.mock("../print", () => ({ printDocument }));
 
@@ -176,5 +176,16 @@ describe("math", () => {
     typeMarkdown("# Plain\n\nCosts $5 and $10.");
 
     expect(previewSrcDoc()).not.toContain("/*katex-styles*/");
+  });
+
+  it("opens a Markdown file dropped anywhere on the tool", async () => {
+    render(<MdToPdfTool />);
+    const file = new File(["# Dropped notes\n\nHello."], "notes.md", { type: "" });
+    const zone = screen.getByLabelText("Markdown").closest("div.relative") as HTMLElement;
+
+    fireEvent.drop(zone, { dataTransfer: { types: ["Files"], files: [file] } });
+    await waitFor(() =>
+      expect((screen.getByLabelText("Markdown") as HTMLTextAreaElement).value).toContain("# Dropped notes"),
+    );
   });
 });

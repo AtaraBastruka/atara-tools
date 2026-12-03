@@ -263,6 +263,30 @@ describe("ImageCropTool", () => {
     });
   });
 
+  it("moves the crop frame and its handles with the arrow keys (Shift for bigger steps)", async () => {
+    mockObjectUrl();
+    render(<ImageCropTool />);
+    await selectImageFile();
+
+    const group = screen.getByRole("group", { name: "Crop region" });
+    expect(group).toHaveAttribute("tabindex", "0");
+    expect(group).toHaveAccessibleDescription(/arrow keys/);
+
+    fireEvent.keyDown(group, { key: "ArrowLeft" });
+    await waitFor(() => expect(group.style.left).toBe("9%"));
+    fireEvent.keyDown(group, { key: "ArrowRight", shiftKey: true });
+    await waitFor(() => expect(group.style.left).toBe("19%"));
+    // Moving keeps the size.
+    expect(group.style.width).toBe("80%");
+
+    // A handle resizes instead, and the frame does not also move.
+    fireEvent.keyDown(screen.getByRole("button", { name: /^Resize crop from bottom-right/ }), {
+      key: "ArrowUp",
+    });
+    await waitFor(() => expect(group.style.height).toBe("79%"));
+    expect(group.style.left).toBe("19%");
+  });
+
   it("selecting circle forces the aspect to 1:1 and disables every other aspect preset (task 6.3)", async () => {
     mockObjectUrl();
     render(<ImageCropTool />);

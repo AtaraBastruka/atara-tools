@@ -1,51 +1,152 @@
 @import "tailwindcss";
 
-:root {
+/*
+ * Design tokens. Tools style themselves with these roles only (bg-surface,
+ * text-muted-foreground, border-input, text-danger…), never with raw
+ * palette classes or opacity shades of the foreground — eslint.config.mjs
+ * enforces that, and src/components/ui/__tests__/tokens.test.ts checks
+ * every text/background pair here against WCAG AA in both themes.
+ *
+ * Light is defined once. Dark is defined twice — for the OS preference and
+ * for the manual override set by ThemeSwitcher.tsx — and the test above
+ * fails if the two copies ever drift apart.
+ */
+:root,
+:root[data-theme="light"] {
   --background: #ffffff;
-  --foreground: #171717;
-  --accent: #2563eb;
+  --foreground: #18181b;
+  /* Secondary text: descriptions, hints, footnotes, placeholders. */
+  --muted-foreground: #63636b;
+  /* Inset panels and preview wells. */
+  --surface: #f4f4f5;
+  /* Decorative edges: cards, dividers. */
   --border: #e4e4e7;
+  /* Edges that identify a control (inputs, choice groups): 3:1 minimum. */
+  --input: #8a8a93;
+  --accent: #2563eb;
+  /* Hover moves away from the page: darker on light, lighter on dark. */
+  --accent-hover: #1d4ed8;
+  --accent-foreground: #ffffff;
+  --ring: #2563eb;
+  --danger: #c81e1e;
+  --warning: #b45309;
+  --success: #15803d;
+  --overlay: rgb(0 0 0 / 0.5);
+  /* A printed page or an email body: white whatever the theme. */
+  --paper: #ffffff;
+  /* The light squares of a transparency checkerboard. */
+  --checker: #e4e4e7;
   --radius: 0.5rem;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-accent: var(--accent);
-  --color-border: var(--border);
-  --radius-default: var(--radius);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  /* Native controls (scrollbars, selects, checkboxes) follow the theme. */
+  color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --background: #0a0a0a;
     --foreground: #ededed;
-    --accent: #60a5fa;
+    --muted-foreground: #a1a1aa;
+    --surface: #18181b;
     --border: #27272a;
+    --input: #66666f;
+    --accent: #60a5fa;
+    --accent-hover: #93c5fd;
+    --accent-foreground: #0a0a0a;
+    --ring: #60a5fa;
+    --danger: #f87171;
+    --warning: #fbbf24;
+    --success: #4ade80;
+    --overlay: rgb(0 0 0 / 0.7);
+    --paper: #ffffff;
+    --checker: #27272a;
+    color-scheme: dark;
   }
-}
-
-/* Manual override set by ThemeToggle.tsx (persisted to localStorage). Wins
-   over the OS preference above regardless of source order, since an
-   attribute selector on :root is more specific than a bare :root. */
-:root[data-theme="light"] {
-  --background: #ffffff;
-  --foreground: #171717;
-  --accent: #2563eb;
-  --border: #e4e4e7;
 }
 
 :root[data-theme="dark"] {
   --background: #0a0a0a;
   --foreground: #ededed;
-  --accent: #60a5fa;
+  --muted-foreground: #a1a1aa;
+  --surface: #18181b;
   --border: #27272a;
+  --input: #66666f;
+  --accent: #60a5fa;
+  --accent-hover: #93c5fd;
+  --accent-foreground: #0a0a0a;
+  --ring: #60a5fa;
+  --danger: #f87171;
+  --warning: #fbbf24;
+  --success: #4ade80;
+  --overlay: rgb(0 0 0 / 0.7);
+  --paper: #ffffff;
+  --checker: #27272a;
+  color-scheme: dark;
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-surface: var(--surface);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-ring: var(--ring);
+  --color-danger: var(--danger);
+  --color-warning: var(--warning);
+  --color-success: var(--success);
+  --color-overlay: var(--overlay);
+  --color-paper: var(--paper);
+  --radius-default: var(--radius);
+  /* The fallback matters on global-not-found.tsx, which loads no webfont. */
+  --font-sans: var(--font-geist-sans, ui-sans-serif, system-ui, sans-serif);
+  --font-mono: var(--font-geist-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+}
+
+/*
+ * `dark:` follows the same rule as the tokens: the manual override when
+ * there is one, the OS preference otherwise. Tailwind's default `dark:`
+ * only reads the OS, so a manual choice used to be ignored by it.
+ */
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme="light"]), :root:not([data-theme="light"]) *) {
+      @slot;
+    }
+  }
+}
+
+/* Behind a transparent image: shows which parts have no pixels. */
+@utility bg-checkerboard {
+  background-image:
+    linear-gradient(45deg, var(--checker) 25%, transparent 25%, transparent 75%, var(--checker) 75%, var(--checker)),
+    linear-gradient(45deg, var(--checker) 25%, transparent 25%, transparent 75%, var(--checker) 75%, var(--checker));
+  background-size: 16px 16px;
+  background-position: 0 0, 8px 8px;
+}
+
+@layer base {
+  body {
+    background: var(--background);
+    color: var(--foreground);
+  }
+
+  /*
+   * One focus ring for everything a keyboard can reach, so a control a tool
+   * forgets to style still shows where focus is. Components may refine it,
+   * never remove it.
+   */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--accent) 30%, transparent);
+  }
 }

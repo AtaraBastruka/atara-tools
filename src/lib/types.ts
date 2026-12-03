@@ -1,13 +1,28 @@
 import type { ComponentType } from "react";
+import type { Localized } from "@/i18n/locales";
 
 export type ToolCategory = "content" | "image" | "security";
 
 export interface ToolManifest {
+  /** Stays the same in every locale: it is the tool's URL segment. */
   slug: string;
-  title: string;
-  description: string;
+  /** Shown in the catalog, the tool's heading and its page title. */
+  title: Localized<string>;
+  /** One or two sentences, shown under the title and as the page description. */
+  description: Localized<string>;
   category: ToolCategory;
+  /**
+   * Which of the two tool layouts this is. Omitted means "default".
+   * - "default": one reading-width column — pick an input, set options,
+   *   get a result (image crop, SVG convert, password generator).
+   * - "wide": an editor next to a live preview of the result, built with
+   *   the shared <Workspace> from src/components/ui/Workspace.tsx (CV
+   *   Builder, Markdown to PDF, Email Signature).
+   */
+  layout?: ToolLayout;
 }
+
+export type ToolLayout = "default" | "wide";
 
 export interface ToolEntry {
   manifest: ToolManifest;
@@ -19,6 +34,6 @@ export interface ToolEntry {
 
 export interface CategoryGroup {
   category: ToolCategory;
-  label: string;
+  label: Localized<string>;
   tools: ToolEntry[];
 }

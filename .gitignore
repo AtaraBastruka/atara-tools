@@ -1,2 +1,4 @@
 node_modules/
 .next/
+# Static export output (next build)
+out/

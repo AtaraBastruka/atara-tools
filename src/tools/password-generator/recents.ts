@@ -61,7 +61,7 @@ export const recentsStore: RecentsStore = {
 };
 
 /**
- * useSyncExternalStore glue, mirroring ThemeToggle's subscribe/listeners
+ * useSyncExternalStore glue, mirroring ThemeSwitcher's subscribe/listeners
  * pattern for the same reason: reading a client-only source (localStorage)
  * needs a stable snapshot reference and a real server snapshot to avoid a
  * hydration mismatch, which plain useState+useEffect can't give without an
@@ -88,6 +88,11 @@ export function getRecentsSnapshot(): string[] {
   return cache;
 }
 
+// One shared empty array: useSyncExternalStore compares snapshots by
+// identity, so returning a fresh [] on every call reads as "the store
+// changed" on every render and React warns about an infinite loop.
+const SERVER_SNAPSHOT: string[] = [];
+
 export function getServerRecentsSnapshot(): string[] {
-  return [];
+  return SERVER_SNAPSHOT;
 }

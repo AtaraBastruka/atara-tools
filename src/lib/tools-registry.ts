@@ -1,16 +1,18 @@
 import dynamic from "next/dynamic";
 import type { ComponentType } from "react";
+import { cvBuilderManifest } from "@/tools/cv-builder/manifest";
 import { emailSignatureManifest } from "@/tools/email-signature/manifest";
 import { imageCropManifest } from "@/tools/image-crop/manifest";
 import { mdToPdfManifest } from "@/tools/md-to-pdf/manifest";
 import { passwordGeneratorManifest } from "@/tools/password-generator/manifest";
 import { svgConvertManifest } from "@/tools/svg-convert/manifest";
+import type { Localized } from "@/i18n/locales";
 import type { CategoryGroup, ToolCategory, ToolEntry } from "./types";
 
-const CATEGORY_LABELS: Record<ToolCategory, string> = {
-  image: "Image",
-  content: "Content",
-  security: "Security",
+const CATEGORY_LABELS: Record<ToolCategory, Localized<string>> = {
+  image: { en: "Image", es: "Imagen" },
+  content: { en: "Content", es: "Contenido" },
+  security: { en: "Security", es: "Seguridad" },
 };
 
 const CATEGORY_ORDER: ToolCategory[] = ["image", "content", "security"];
@@ -34,6 +36,10 @@ export const TOOLS: ToolEntry[] = [
   {
     manifest: mdToPdfManifest,
     load: () => import("@/tools/md-to-pdf/Tool"),
+  },
+  {
+    manifest: cvBuilderManifest,
+    load: () => import("@/tools/cv-builder/Tool"),
   },
   {
     manifest: passwordGeneratorManifest,
