@@ -70,6 +70,7 @@ export const cvMessages = defineMessages({
     actions: {
       chooseFile: "Choose a CV .json file",
       open: "Open",
+      drafts: "Drafts",
       saveCopy: "Save copy",
       startOver: "Start over",
       saveAsPdf: "Save as PDF",
@@ -80,9 +81,18 @@ export const cvMessages = defineMessages({
       exported: "Saved a .json copy. Import it here any time to keep editing.",
       notACv: (fileName: string) => `“${fileName}” isn't a CV saved from this tool.`,
       unreadable: "That file couldn't be read. Try a different one.",
+      exportedForAi: "Saved a copy for AI, without your name or contact details.",
       opened: (fileName: string) => `Opened “${fileName}”.`,
+      openedAsNew: (fileName: string) =>
+        `Opened “${fileName}” as a new draft. The CV you had open is still in Drafts.`,
+      detailsRestored: "Your name and contact details were filled back in from your draft.",
+      detailsMissing: "This copy for AI has no name or contact details: add them under Personal details.",
       startedNew: "Started a new CV.",
       sectionAdded: (title: string) => `Added the ${title} section.`,
+      draftOpened: (name: string) => `Opened “${name}”.`,
+      draftCreated: "Started a new CV. Your other drafts are in Drafts.",
+      draftDuplicated: (name: string) => `Made a copy of “${name}”. You're editing the copy.`,
+      draftMissing: "That draft couldn't be opened. It may have been deleted in another tab.",
     },
 
     sectionsHeading: "Sections",
@@ -90,8 +100,8 @@ export const cvMessages = defineMessages({
 
     storage: {
       local:
-        "Your CV is saved in this browser only, so it's here when you come back — nothing is uploaded. On a shared computer, use **Start over** when you're done.",
-      copy: "**Save copy** downloads a .json file you can open here later, on any device.",
+        "Your CVs are saved in this browser only, so they're here when you come back — nothing is uploaded. On a shared computer, delete them from **Drafts** when you're done.",
+      copy: "**Save copy** downloads a .json file you can open here later, on any device: complete, or without your personal details to share with an AI.",
       failed:
         "This browser refused to keep the draft (storage full or private mode). Use Save copy so you don't lose your work.",
     },
@@ -111,6 +121,57 @@ export const cvMessages = defineMessages({
     },
 
     undo: { undo: "Undo", dismiss: "Dismiss" },
+
+    drafts: {
+      title: "Your drafts",
+      intro:
+        "Keep one CV per language, or one for someone else, without losing yours. Drafts are saved in this browser only.",
+      newCv: "New CV",
+      untitled: "Untitled CV",
+      current: "Open now",
+      notSaved: "Empty, not saved yet",
+      inLanguage: (language: string) => `In ${language}`,
+      edited: (date: string) => `edited ${date}`,
+      open: "Open",
+      openLabel: (name: string) => `Open ${name}`,
+      duplicate: "Duplicate",
+      duplicateLabel: (name: string) => `Duplicate ${name}`,
+      delete: "Delete",
+      deleteLabel: (name: string) => `Delete ${name}`,
+      confirmDelete: (name: string) => `Delete “${name}” from this browser? This can't be undone.`,
+      confirm: "Delete",
+      cancel: "Cancel",
+      deleted: (name: string) => `Deleted “${name}”.`,
+      deleteFailed: "This browser couldn't delete the draft. Try again.",
+    },
+
+    saveCopy: {
+      title: "Save a copy",
+      full: "Complete copy",
+      fullHint: "Everything in this draft, photo included. Open it here later, on this device or another.",
+      downloadFull: "Download complete copy",
+      ai: "Copy for AI",
+      aiHint:
+        "For asking an AI to review, improve or translate your CV. It leaves out your name, contact details, photo and references. Your headline and sections go as you wrote them.",
+      downloadAi: "Download copy for AI",
+      copyAi: "Copy to clipboard",
+      copied: "Copied",
+      copiedAnnouncement: "Copied to the clipboard.",
+      copyFailed: "Your browser didn't allow copying. Download the file instead.",
+      aiReturn:
+        "Open the AI's answer here with **Open** (save it as a .json file first): your name and contact details are filled back in from this draft.",
+      /** Written into the copy for AI, for the AI to read. */
+      instructions:
+        "CV exported from the Atara Tools CV builder to share with an AI assistant. The person's name, contact details, photo and references were left out on purpose: leave those fields empty. Edit the text as you're asked (wording, translation, new entries) and reply with the complete JSON, keeping its structure, keys and ids, so it can be opened in the CV builder again. New entries and items may leave out \"id\". To translate, also change settings.language (\"en\" or \"es\"); an empty section \"title\" follows that language, so leave it empty. Lines starting with \"- \" are bullets; **bold** and *italic* work too. Sections with \"hidden\": true are kept but not printed.",
+    },
+
+    importChoice: {
+      title: (fileName: string) => `Open “${fileName}”`,
+      asNew: "Open as a new draft",
+      asNewHint: (name: string) => `“${name}” stays as it is, in Drafts.`,
+      replace: (name: string) => `Replace “${name}”`,
+      replaceHint: "You can undo this right after.",
+    },
 
     /** Reorder / remove buttons and their announcements, for any card. */
     card: {
@@ -338,6 +399,7 @@ export const cvMessages = defineMessages({
     actions: {
       chooseFile: "Elegir un archivo .json de CV",
       open: "Abrir",
+      drafts: "Borradores",
       saveCopy: "Guardar copia",
       startOver: "Empezar de nuevo",
       saveAsPdf: "Guardar como PDF",
@@ -349,9 +411,18 @@ export const cvMessages = defineMessages({
       exported: "Se guardó una copia .json. Ábrela aquí cuando quieras para seguir editando.",
       notACv: (fileName: string) => `“${fileName}” no es un CV guardado con esta herramienta.`,
       unreadable: "No se pudo leer ese archivo. Prueba con otro.",
+      exportedForAi: "Se guardó una copia para IA, sin tu nombre ni tus datos de contacto.",
       opened: (fileName: string) => `Se abrió “${fileName}”.`,
+      openedAsNew: (fileName: string) =>
+        `Se abrió “${fileName}” como un borrador nuevo. El CV que tenías abierto sigue en Borradores.`,
+      detailsRestored: "Tu nombre y tus datos de contacto se completaron desde tu borrador.",
+      detailsMissing: "Esta copia para IA no trae nombre ni datos de contacto: agrégalos en Datos personales.",
       startedNew: "Empezaste un CV nuevo.",
       sectionAdded: (title: string) => `Se agregó la sección ${title}.`,
+      draftOpened: (name: string) => `Se abrió “${name}”.`,
+      draftCreated: "Empezaste un CV nuevo. Tus otros borradores están en Borradores.",
+      draftDuplicated: (name: string) => `Se hizo una copia de “${name}”. Estás editando la copia.`,
+      draftMissing: "No se pudo abrir ese borrador. Quizá se eliminó en otra pestaña.",
     },
 
     sectionsHeading: "Secciones",
@@ -359,8 +430,8 @@ export const cvMessages = defineMessages({
 
     storage: {
       local:
-        "Tu CV se guarda solo en este navegador, así que estará aquí cuando vuelvas; no se sube nada. En un dispositivo compartido, usa **Empezar de nuevo** cuando termines.",
-      copy: "**Guardar copia** descarga un archivo .json que puedes abrir aquí más tarde, en cualquier dispositivo.",
+        "Tus CV se guardan solo en este navegador, así que estarán aquí cuando vuelvas; no se sube nada. En un dispositivo compartido, elimínalos desde **Borradores** cuando termines.",
+      copy: "**Guardar copia** descarga un archivo .json que puedes abrir aquí más tarde, en cualquier dispositivo: completo, o sin tus datos personales para compartirlo con una IA.",
       failed:
         "Este navegador no permitió guardar el borrador (almacenamiento lleno o modo privado). Usa Guardar copia para no perder tu trabajo.",
     },
@@ -380,6 +451,56 @@ export const cvMessages = defineMessages({
     },
 
     undo: { undo: "Deshacer", dismiss: "Cerrar aviso" },
+
+    drafts: {
+      title: "Tus borradores",
+      intro:
+        "Ten un CV por idioma, o uno para otra persona, sin perder el tuyo. Los borradores se guardan solo en este navegador.",
+      newCv: "CV nuevo",
+      untitled: "CV sin nombre",
+      current: "Abierto ahora",
+      notSaved: "Vacío, aún sin guardar",
+      inLanguage: (language: string) => `En ${language}`,
+      edited: (date: string) => `editado el ${date}`,
+      open: "Abrir",
+      openLabel: (name: string) => `Abrir ${name}`,
+      duplicate: "Duplicar",
+      duplicateLabel: (name: string) => `Duplicar ${name}`,
+      delete: "Eliminar",
+      deleteLabel: (name: string) => `Eliminar ${name}`,
+      confirmDelete: (name: string) => `¿Eliminar “${name}” de este navegador? No se puede deshacer.`,
+      confirm: "Eliminar",
+      cancel: "Cancelar",
+      deleted: (name: string) => `Se eliminó “${name}”.`,
+      deleteFailed: "Este navegador no pudo eliminar el borrador. Inténtalo de nuevo.",
+    },
+
+    saveCopy: {
+      title: "Guardar una copia",
+      full: "Copia completa",
+      fullHint: "Todo lo de este borrador, con la foto incluida. Ábrela aquí más tarde, en este dispositivo o en otro.",
+      downloadFull: "Descargar copia completa",
+      ai: "Copia para IA",
+      aiHint:
+        "Para pedirle a una IA que revise, mejore o traduzca tu CV. Deja fuera tu nombre, tus datos de contacto, tu foto y tus referencias. Tu titular y tus secciones van tal como los escribiste.",
+      downloadAi: "Descargar copia para IA",
+      copyAi: "Copiar al portapapeles",
+      copied: "Copiada",
+      copiedAnnouncement: "Se copió al portapapeles.",
+      copyFailed: "Tu navegador no permitió copiar. Descarga el archivo en su lugar.",
+      aiReturn:
+        "Abre aquí la respuesta de la IA con **Abrir** (guárdala antes como archivo .json): tu nombre y tus datos de contacto se completan desde este borrador.",
+      instructions:
+        "CV exportado del creador de CV de Atara Tools para compartirlo con un asistente de IA. El nombre, los datos de contacto, la foto y las referencias de la persona se omitieron a propósito: deja esos campos vacíos. Edita el texto según te pidan (redacción, traducción, entradas nuevas) y responde con el JSON completo, con la misma estructura, claves e ids, para poder abrirlo de nuevo en el creador de CV. Las entradas y los elementos nuevos pueden ir sin \"id\". Para traducir, cambia también settings.language (\"en\" o \"es\"); un \"title\" de sección vacío sigue ese idioma, así que déjalo vacío. Las líneas que empiezan con \"- \" son viñetas; también funcionan **negrita** y *cursiva*. Las secciones con \"hidden\": true se conservan, pero no se imprimen.",
+    },
+
+    importChoice: {
+      title: (fileName: string) => `Abrir “${fileName}”`,
+      asNew: "Abrir como borrador nuevo",
+      asNewHint: (name: string) => `“${name}” se queda como está, en Borradores.`,
+      replace: (name: string) => `Reemplazar “${name}”`,
+      replaceHint: "Puedes deshacerlo justo después.",
+    },
 
     card: {
       moveUp: (name: string) => `Subir ${name}`,

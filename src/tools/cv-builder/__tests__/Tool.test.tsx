@@ -2,17 +2,29 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import CvBuilderTool from "../Tool";
 import { createExampleCv } from "../example";
-import { DRAFT_KEY } from "../storage";
+import type { CvDocument } from "../model";
+import { LEGACY_DRAFT_KEY, listDrafts, loadDraft, saveDraft, setActiveDraft } from "../storage";
 
 // Printing drives window.print through an iframe, which jsdom does not
 // implement; mocking this seam keeps the component's behaviour testable.
 const printDocument = vi.hoisted(() => vi.fn<(html: string) => Promise<void>>(() => Promise.resolve()));
 vi.mock("../print", () => ({ printDocument }));
 
+// jsdom has no object URLs and doesn't download.
+const downloadTextFile = vi.hoisted(() => vi.fn<(fileName: string, contents: string, type: string) => void>());
+vi.mock("../download", () => ({ downloadTextFile }));
+
 beforeEach(() => {
   printDocument.mockClear();
+  downloadTextFile.mockClear();
   window.localStorage.clear();
 });
+
+/** Saves `cv` as the draft the builder opens with. */
+function seedDraft(cv: CvDocument, id = "seeded") {
+  saveDraft(id, cv);
+  setActiveDraft(id);
+}
 
 afterEach(() => {
   vi.useRealTimers();
@@ -197,7 +209,7 @@ describe("photo", () => {
     const pixel =
       "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkqPtfDwAEgQHAUM6GVwAAAABJRU5ErkJggg==";
     const cv = createExampleCv("en", "classic-photo");
-    window.localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...cv, personal: { ...cv.personal, photo: pixel } }));
+    seedDraft({ ...cv, personal: { ...cv.personal, photo: pixel } });
     render(<CvBuilderTool />);
     expect(screen.getByRole("img", { name: "Your CV photo" })).toBeInTheDocument();
 
@@ -218,7 +230,9 @@ describe("draft persistence", () => {
       vi.advanceTimersByTime(1000);
     });
 
-    expect(JSON.parse(window.localStorage.getItem(DRAFT_KEY) ?? "{}").personal.fullName).toBe("Ada Lovelace");
+    const [draft] = listDrafts();
+    expect(draft.fullName).toBe("Ada Lovelace");
+    expect(loadDraft(draft.id)?.personal.fullName).toBe("Ada Lovelace");
     unmount();
 
     render(<CvBuilderTool />);
@@ -227,7 +241,7 @@ describe("draft persistence", () => {
 
   it("clears the stored draft when the CV is emptied with Start over", () => {
     vi.useFakeTimers();
-    window.localStorage.setItem(DRAFT_KEY, JSON.stringify(createExampleCv("en")));
+    seedDraft(createExampleCv("en"));
     render(<CvBuilderTool />);
     expect(screen.getByLabelText("Full name")).toHaveValue("Alex J. Rivera");
 
@@ -235,14 +249,162 @@ describe("draft persistence", () => {
     act(() => {
       vi.advanceTimersByTime(1000);
     });
-    expect(window.localStorage.getItem(DRAFT_KEY)).toBeNull();
+    expect(listDrafts()).toEqual([]);
     expect(screen.getByRole("status")).toHaveTextContent("Started a new CV.");
   });
 
+  it("opens the single draft saved before drafts existed", () => {
+    window.localStorage.setItem(LEGACY_DRAFT_KEY, JSON.stringify(createExampleCv("en")));
+    render(<CvBuilderTool />);
+    expect(screen.getByLabelText("Full name")).toHaveValue("Alex J. Rivera");
+  });
+
   it("ignores a corrupt draft rather than crashing", () => {
-    window.localStorage.setItem(DRAFT_KEY, "{not json");
+    window.localStorage.setItem(LEGACY_DRAFT_KEY, "{not json");
     render(<CvBuilderTool />);
     expect(screen.getByLabelText("Full name")).toHaveValue("");
+  });
+});
+
+describe("drafts", () => {
+  const openDrafts = () => {
+    fireEvent.click(screen.getByRole("button", { name: "Drafts" }));
+    return screen.getByRole("dialog", { name: "Your drafts" });
+  };
+
+  it("starts a new CV without losing the open one, and switches back", () => {
+    render(<CvBuilderTool />);
+    loadExample();
+
+    const dialog = openDrafts();
+    expect(within(dialog).getByText("Alex J. Rivera").closest("li")).toHaveAttribute("aria-current", "true");
+    fireEvent.click(within(dialog).getByRole("button", { name: "New CV" }));
+
+    expect(screen.getByLabelText("Full name")).toHaveValue("");
+    expect(screen.getByText("Started a new CV. Your other drafts are in Drafts.")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Full name"), { target: { value: "Ada Lovelace" } });
+
+    fireEvent.click(within(openDrafts()).getByRole("button", { name: "Open Alex J. Rivera" }));
+    expect(screen.getByLabelText("Full name")).toHaveValue("Alex J. Rivera");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    fireEvent.click(within(openDrafts()).getByRole("button", { name: "Open Ada Lovelace" }));
+    expect(screen.getByLabelText("Full name")).toHaveValue("Ada Lovelace");
+  });
+
+  it("duplicates a draft, for a version in another language", () => {
+    render(<CvBuilderTool />);
+    loadExample();
+    fireEvent.click(within(openDrafts()).getByRole("button", { name: "Duplicate Alex J. Rivera" }));
+    expect(screen.getByText("Made a copy of “Alex J. Rivera”. You're editing the copy.")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("CV language"), { target: { value: "es" } });
+    const dialog = openDrafts();
+    expect(within(dialog).getByText("In Spanish")).toBeInTheDocument();
+    expect(within(dialog).getByText(/^In English · edited/)).toBeInTheDocument();
+    expect(listDrafts().map((draft) => draft.language).toSorted()).toEqual(["en", "es"]);
+  });
+
+  it("deletes a draft only once it's confirmed", () => {
+    seedDraft(createExampleCv("es"), "spanish");
+    seedDraft(createExampleCv("en"), "english");
+    render(<CvBuilderTool />);
+
+    const dialog = openDrafts();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete Mariana R. Castillo" }));
+    const question = within(dialog).getByRole("group", { name: /Delete “Mariana R. Castillo” from this browser/ });
+    expect(within(question).getByRole("button", { name: "Cancel" })).toHaveFocus();
+    expect(listDrafts()).toHaveLength(2);
+
+    fireEvent.click(within(question).getByRole("button", { name: "Delete" }));
+    expect(within(dialog).getByRole("status")).toHaveTextContent("Deleted “Mariana R. Castillo”.");
+    expect(within(dialog).queryByText("Mariana R. Castillo")).not.toBeInTheDocument();
+    expect(listDrafts().map((draft) => draft.id)).toEqual(["english"]);
+  });
+
+  it("opens the most recent other draft when the open one is deleted", () => {
+    seedDraft(createExampleCv("es"), "spanish");
+    seedDraft(createExampleCv("en"), "english");
+    render(<CvBuilderTool />);
+
+    const dialog = openDrafts();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete Alex J. Rivera" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+
+    expect(screen.getByLabelText("Full name")).toHaveValue("Mariana R. Castillo");
+    expect(listDrafts().map((draft) => draft.id)).toEqual(["spanish"]);
+  });
+});
+
+describe("save a copy", () => {
+  const openSaveCopy = () => {
+    fireEvent.click(screen.getByRole("button", { name: "Save copy" }));
+    return screen.getByRole("dialog", { name: "Save a copy" });
+  };
+
+  it("downloads the complete CV", () => {
+    render(<CvBuilderTool />);
+    loadExample();
+    fireEvent.click(within(openSaveCopy()).getByRole("button", { name: "Download complete copy" }));
+
+    const [fileName, contents] = downloadTextFile.mock.calls[0];
+    expect(fileName).toBe("cv-alex-j-rivera.json");
+    expect(contents).toContain("alex.rivera@example.com");
+    expect(screen.getByRole("status")).toHaveTextContent("Saved a .json copy.");
+  });
+
+  it("downloads a copy for AI without the name, contact details or references", () => {
+    render(<CvBuilderTool />);
+    loadExample();
+    fireEvent.click(within(openSaveCopy()).getByRole("button", { name: "Download copy for AI" }));
+
+    const [fileName, contents] = downloadTextFile.mock.calls[0];
+    expect(fileName).toBe("cv-for-ai-en.json");
+    for (const secret of ["Alex", "alex.rivera@example.com", "+1 555 0199", "Jordan Avery"]) {
+      expect(contents).not.toContain(secret);
+    }
+    expect(JSON.parse(contents).instructions).toMatch(/left out on purpose/);
+    expect(contents).toContain("Harbor Lane Coffee");
+    expect(screen.getByRole("status")).toHaveTextContent("Saved a copy for AI");
+  });
+
+  it("copies the copy for AI to the clipboard", async () => {
+    const writeText = vi.fn<(text: string) => Promise<void>>(() => Promise.resolve());
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    render(<CvBuilderTool />);
+    loadExample();
+    const dialog = openSaveCopy();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Copy to clipboard" }));
+
+    expect(await within(dialog).findByRole("button", { name: "Copied" })).toBeInTheDocument();
+    expect(writeText.mock.calls[0][0]).not.toContain("Alex");
+    expect(writeText.mock.calls[0][0]).toContain('"aiCopy"');
+  });
+
+  it("fills the details back in when the AI's answer is opened", async () => {
+    render(<CvBuilderTool />);
+    loadExample();
+    fireEvent.click(within(openSaveCopy()).getByRole("button", { name: "Download copy for AI" }));
+
+    // The AI translates it and makes up a placeholder name.
+    const answer = JSON.parse(downloadTextFile.mock.calls[0][1]);
+    answer.settings.language = "es";
+    answer.personal.fullName = "[Your name]";
+    const file = new File([JSON.stringify(answer)], "cv-es.json", { type: "application/json" });
+    fireEvent.change(screen.getByLabelText("Choose a CV .json file"), { target: { files: [file] } });
+
+    const choice = await screen.findByRole("dialog", { name: "Open “cv-es.json”" });
+    fireEvent.click(within(choice).getByRole("button", { name: "Open as a new draft" }));
+
+    expect(screen.getByLabelText("Full name")).toHaveValue("Alex J. Rivera");
+    expect(screen.getByLabelText("Email")).toHaveValue("alex.rivera@example.com");
+    expect(screen.getByLabelText("CV language")).toHaveValue("es");
+    expect(screen.getByRole("status")).toHaveTextContent("filled back in from your draft");
+    const references = screen.getByRole("region", { name: "Referencias section" });
+    fireEvent.click(within(references).getByRole("button", { name: /Referencias/, expanded: false }));
+    expect(within(references).getByDisplayValue("Jordan Avery – Lumen Data Group")).toBeInTheDocument();
+    // The English original is still there.
+    expect(listDrafts().map((draft) => draft.language).toSorted()).toEqual(["en", "es"]);
   });
 });
 
@@ -255,12 +417,39 @@ describe("open a saved copy", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("“notes.json” isn't a CV saved from this tool.");
   });
 
-  it("opens an exported CV", async () => {
+  it("opens an exported CV straight into an empty editor", async () => {
     render(<CvBuilderTool />);
     const file = new File([JSON.stringify(createExampleCv("es"))], "cv.json", { type: "application/json" });
     fireEvent.change(screen.getByLabelText("Choose a CV .json file"), { target: { files: [file] } });
 
     expect(await screen.findByDisplayValue("Mariana R. Castillo")).toBeInTheDocument();
     expect(screen.getByLabelText("CV language")).toHaveValue("es");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("asks before replacing a CV with content, and can undo it", async () => {
+    render(<CvBuilderTool />);
+    loadExample();
+    const file = new File([JSON.stringify(createExampleCv("es"))], "cv.json", { type: "application/json" });
+    fireEvent.change(screen.getByLabelText("Choose a CV .json file"), { target: { files: [file] } });
+
+    const choice = await screen.findByRole("dialog", { name: "Open “cv.json”" });
+    fireEvent.click(within(choice).getByRole("button", { name: "Replace “Alex J. Rivera”" }));
+    expect(screen.getByLabelText("Full name")).toHaveValue("Mariana R. Castillo");
+
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(screen.getByLabelText("Full name")).toHaveValue("Alex J. Rivera");
+  });
+
+  it("opens a file as a new draft, keeping the CV that was open", async () => {
+    render(<CvBuilderTool />);
+    loadExample();
+    const file = new File([JSON.stringify(createExampleCv("es"))], "cv.json", { type: "application/json" });
+    fireEvent.change(screen.getByLabelText("Choose a CV .json file"), { target: { files: [file] } });
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Open as a new draft" }));
+
+    expect(screen.getByLabelText("Full name")).toHaveValue("Mariana R. Castillo");
+    expect(screen.getByRole("status")).toHaveTextContent("Opened “cv.json” as a new draft.");
+    expect(listDrafts().map((draft) => draft.fullName).toSorted()).toEqual(["Alex J. Rivera", "Mariana R. Castillo"]);
   });
 });

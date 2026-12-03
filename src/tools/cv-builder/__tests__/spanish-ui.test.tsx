@@ -4,7 +4,7 @@ import { LocaleProvider } from "@/i18n/LocaleProvider";
 import type { Locale } from "@/i18n/locales";
 import CvBuilderTool from "../Tool";
 import { createExampleCv } from "../example";
-import { DRAFT_KEY } from "../storage";
+import { LEGACY_DRAFT_KEY } from "../storage";
 
 const printDocument = vi.hoisted(() => vi.fn<(html: string) => Promise<void>>(() => Promise.resolve()));
 vi.mock("../print", () => ({ printDocument }));
@@ -33,6 +33,7 @@ describe("the editor in Spanish", () => {
     expect(screen.getByRole("option", { name: "Carta" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Guardar como PDF" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Empezar de nuevo" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Borradores" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Agregar sección" })).toBeInTheDocument();
     expect(screen.getByText("Tu CV aparece aquí mientras escribes.")).toBeInTheDocument();
     expect(screen.getByText(/Un CV ficticio en español/)).toBeInTheDocument();
@@ -107,7 +108,7 @@ describe("which language a CV starts in", () => {
   });
 
   it("keeps a saved English CV in English when it's opened on the Spanish page", () => {
-    window.localStorage.setItem(DRAFT_KEY, JSON.stringify(createExampleCv("en")));
+    window.localStorage.setItem(LEGACY_DRAFT_KEY, JSON.stringify(createExampleCv("en")));
     renderIn("es");
 
     expect(screen.getByLabelText("Nombre completo")).toHaveValue("Alex J. Rivera");

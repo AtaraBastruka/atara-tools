@@ -100,6 +100,11 @@ export const FileIcon = ({ className }: IconProps) => (
     <path d="M14 3H6v18h12V7zM14 3v4h4M9 13h6M9 17h6" />
   </Icon>
 );
+export const FolderIcon = ({ className }: IconProps) => (
+  <Icon className={className}>
+    <path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+  </Icon>
+);
 export const ResetIcon = ({ className }: IconProps) => (
   <Icon className={className}>
     <path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5" />

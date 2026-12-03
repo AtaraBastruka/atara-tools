@@ -59,11 +59,16 @@ function list(value: unknown, max = MAX_CHILDREN): unknown[] {
   return Array.isArray(value) ? value.slice(0, max) : [];
 }
 
+/** An id that is safe to keep: short, and only letters, digits, `_` and `-`. */
+export function isSafeId(value: unknown): value is string {
+  return typeof value === "string" && /^[\w-]{1,64}$/.test(value);
+}
+
 /** Keeps ids unique within one document; regenerates missing or clashing ones. */
 function makeIdTaker() {
   const seen = new Set<string>();
   return (value: unknown): string => {
-    const candidate = typeof value === "string" && /^[\w-]{1,64}$/.test(value) ? value : createId();
+    const candidate = isSafeId(value) ? value : createId();
     const id = seen.has(candidate) ? createId() : candidate;
     seen.add(id);
     return id;
